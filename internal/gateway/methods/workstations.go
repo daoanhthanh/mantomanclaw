@@ -286,14 +286,19 @@ func (m *WorkstationsMethods) handleDelete(ctx context.Context, client *gateway.
 	client.SendResponse(protocol.NewOKResponse(req.ID, map[string]any{"id": id}))
 }
 
-// handleTestConnection dials the workstation (via its BackendCache entry) and
-// runs a lightweight health check. If the BackendCache is not wired it falls back
-// to opening a fresh backend directly so the method works even without the exec tool.
+// handleTestConnection dials a workstation and runs a lightweight health check.
+// Two modes:
+//   - Saved:  params.ID is a UUID of an existing workstation record. The handler
+//     fetches the record (tenant-scoped), optionally reuses a cached backend.
+//   - Inline: params.ID is empty; params.BackendType + params.Metadata supply the
+//     connection details directly (used by the create dialog before the record is saved).
 func (m *WorkstationsMethods) handleTestConnection(ctx context.Context, client *gateway.Client, req *protocol.RequestFrame) {
 	locale := store.LocaleFromContext(ctx)
 
 	var params struct {
-		ID string `json:"id"`
+		ID          string                   `json:"id"`
+		BackendType store.WorkstationBackend `json:"backendType"`
+		Metadata    json.RawMessage          `json:"metadata"`
 	}
 	if req.Params != nil {
 		if err := json.Unmarshal(req.Params, &params); err != nil {
@@ -302,51 +307,76 @@ func (m *WorkstationsMethods) handleTestConnection(ctx context.Context, client *
 			return
 		}
 	}
-	wsID, err := uuid.Parse(params.ID)
-	if err != nil {
-		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest,
-			i18n.T(locale, i18n.MsgInvalidID, "workstation")))
-		return
-	}
-
-	// Verify the workstation belongs to this tenant.
-	ws, err := m.wsStore.GetByID(ctx, wsID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrNotFound,
-				i18n.T(locale, i18n.MsgWorkstationNotFound, params.ID)))
-			return
-		}
-		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal,
-			i18n.T(locale, i18n.MsgInternalError, err.Error())))
-		return
-	}
-	if !ws.Active {
-		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest,
-			i18n.T(locale, i18n.MsgWorkstationInactive, ws.WorkstationKey)))
-		return
-	}
 
 	// 15-second timeout — enough for a slow bastion chain, not so long it blocks the UI.
 	tctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
-	var backend workstation.Backend
-	if m.backendCache != nil {
-		backend, err = m.backendCache.Get(tctx, wsID)
+	var be workstation.Backend
+	var err error
+
+	if params.ID != "" {
+		// --- saved workstation path ---
+		wsID, parseErr := uuid.Parse(params.ID)
+		if parseErr != nil {
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest,
+				i18n.T(locale, i18n.MsgInvalidID, "workstation")))
+			return
+		}
+		ws, fetchErr := m.wsStore.GetByID(ctx, wsID)
+		if fetchErr != nil {
+			if errors.Is(fetchErr, sql.ErrNoRows) {
+				client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrNotFound,
+					i18n.T(locale, i18n.MsgWorkstationNotFound, params.ID)))
+				return
+			}
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal,
+				i18n.T(locale, i18n.MsgInternalError, fetchErr.Error())))
+			return
+		}
+		if !ws.Active {
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest,
+				i18n.T(locale, i18n.MsgWorkstationInactive, ws.WorkstationKey)))
+			return
+		}
+		if m.backendCache != nil {
+			be, err = m.backendCache.Get(tctx, wsID)
+		} else {
+			be, err = workstation.Open(ws)
+			if err == nil {
+				defer be.Close()
+			}
+		}
 	} else {
-		backend, err = workstation.Open(ws)
+		// --- inline path (create dialog, not yet saved) ---
+		if !workstation.ValidateBackend(params.BackendType) {
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest,
+				i18n.T(locale, i18n.MsgInvalidBackend, string(params.BackendType))))
+			return
+		}
+		metaBytes := []byte(params.Metadata)
+		if validateErr := store.ValidateMetadata(params.BackendType, metaBytes); validateErr != nil {
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest,
+				i18n.T(locale, i18n.MsgInvalidMetadataShape, string(params.BackendType), validateErr.Error())))
+			return
+		}
+		ws := &store.Workstation{
+			BackendType: params.BackendType,
+			Metadata:    metaBytes,
+		}
+		be, err = workstation.Open(ws)
 		if err == nil {
-			defer backend.Close()
+			defer be.Close()
 		}
 	}
+
 	if err != nil {
 		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal,
 			i18n.T(locale, i18n.MsgWorkstationTestFailed, err.Error())))
 		return
 	}
 
-	if err := backend.HealthCheck(tctx); err != nil {
+	if err := be.HealthCheck(tctx); err != nil {
 		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal,
 			i18n.T(locale, i18n.MsgWorkstationTestFailed, err.Error())))
 		return

@@ -119,6 +119,13 @@ export function useWorkstations() {
     [ws],
   );
 
+  const testWorkstationInline = useCallback(
+    async (backendType: WorkstationBackendType, metadata: Record<string, unknown>): Promise<void> => {
+      await ws.call(Methods.WORKSTATIONS_TEST, { backendType, metadata });
+    },
+    [ws],
+  );
+
   return {
     workstations,
     loading,
@@ -128,5 +135,6 @@ export function useWorkstations() {
     updateWorkstation,
     deleteWorkstation,
     testWorkstation,
+    testWorkstationInline,
   };
 }

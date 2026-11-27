@@ -17,7 +17,7 @@ import { WorkstationActivityTab } from "./workstation-activity-tab";
 
 export function WorkstationsPage() {
   const { t } = useTranslation("workstations");
-  const { workstations, loading, refresh, createWorkstation, updateWorkstation, deleteWorkstation, testWorkstation } = useWorkstations();
+  const { workstations, loading, refresh, createWorkstation, updateWorkstation, deleteWorkstation, testWorkstation, testWorkstationInline } = useWorkstations();
 
   const spinning = useMinLoading(loading);
   const isEmpty = workstations.length === 0;
@@ -172,6 +172,9 @@ export function WorkstationsPage() {
         }}
         onTest={async (id) => {
           await testWorkstation(id);
+        }}
+        onTestInline={async (backendType, metadata) => {
+          await testWorkstationInline(backendType, metadata);
         }}
       />
 

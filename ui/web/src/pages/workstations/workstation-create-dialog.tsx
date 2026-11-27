@@ -34,6 +34,7 @@ interface WorkstationCreateDialogProps {
   editTarget?: Workstation | null;
   onUpdate?: (id: string, params: UpdateWorkstationParams) => Promise<void>;
   onTest?: (id: string) => Promise<void>;
+  onTestInline?: (backendType: WorkstationBackendType, metadata: Record<string, unknown>) => Promise<void>;
 }
 
 export function WorkstationCreateDialog({
@@ -43,6 +44,7 @@ export function WorkstationCreateDialog({
   editTarget,
   onUpdate,
   onTest,
+  onTestInline,
 }: WorkstationCreateDialogProps) {
   const isEdit = !!editTarget;
   const { t } = useTranslation("workstations");
@@ -127,11 +129,40 @@ export function WorkstationCreateDialog({
   }, [editTarget]);
 
   async function handleTest() {
-    if (!editTarget || !onTest || testing) return;
+    if (testing) return;
     setTesting(true);
     setTestResult(null);
     try {
-      await onTest(editTarget.id);
+      if (isEdit && editTarget && onTest) {
+        await onTest(editTarget.id);
+      } else if (!isEdit && onTestInline) {
+        // Build the metadata payload from the current form state (same as handleSubmit).
+        let privateKey = "";
+        if (backend === "ssh" && authMethod === "privateKey" && privateKeyFile) {
+          try { privateKey = await privateKeyFile.text(); }
+          catch { setTestResult({ ok: false, msg: t("createDialog.errors.privateKeyReadFailed") }); return; }
+        }
+        let jumpPrivateKey = "";
+        if (backend === "ssh" && jumpEnabled && jumpAuthMethod === "privateKey" && jumpPrivateKeyFile) {
+          try { jumpPrivateKey = await jumpPrivateKeyFile.text(); }
+          catch { setTestResult({ ok: false, msg: t("createDialog.errors.privateKeyReadFailed") }); return; }
+        }
+        const built = buildWorkstationCreatePayload({
+          key: key || "_test", name: name || "_test", backend,
+          host, port, user, authMethod, privateKey, password,
+          knownHostsFingerprint, connectTimeoutSec,
+          jumpEnabled, jumpHost, jumpPort, jumpUser, jumpAuthMethod,
+          jumpPrivateKey, jumpPassword, jumpFingerprint,
+          container, image, socketPath,
+        });
+        if (built.kind === "error") {
+          setTestResult({ ok: false, msg: t(`createDialog.errors.${built.errorKey}`) });
+          return;
+        }
+        await onTestInline(backend, built.payload.metadata ?? {});
+      } else {
+        return;
+      }
       setTestResult({ ok: true, msg: t("testResult.success") });
     } catch (err) {
       setTestResult({ ok: false, msg: err instanceof Error ? err.message : t("testResult.failed") });
@@ -533,7 +564,7 @@ export function WorkstationCreateDialog({
           )}
 
           <DialogFooter className="mt-4">
-            {isEdit && onTest && (
+            {((isEdit && onTest) || (!isEdit && onTestInline)) && (
               <Button type="button" variant="outline" onClick={handleTest} disabled={submitting || testing} className="mr-auto">
                 {testing ? t("editDialog.testing") : t("editDialog.testConnection")}
               </Button>
