@@ -61,6 +61,7 @@ func init() {
 	rootCmd.AddCommand(bitrixPortalCmd())
 	rootCmd.AddCommand(cronCmd())
 	rootCmd.AddCommand(skillsCmd())
+	rootCmd.AddCommand(routeCmd())
 	rootCmd.AddCommand(sessionsCmd())
 	rootCmd.AddCommand(tracesCmd())
 	rootCmd.AddCommand(migrateCmd())

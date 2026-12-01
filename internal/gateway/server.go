@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -108,6 +109,10 @@ type Server struct {
 	httpServer *http.Server
 	mux        *http.ServeMux
 
+	// staticDir is the data dir whose "static" subfolder is served at /static/.
+	// Empty → /static/ is not mounted.
+	staticDir string
+
 	// publicURLSnapshot remembers the gateway's externally reachable base URL
 	// learned from inbound HTTP requests. Reset to a fresh snapshot per Server
 	// so test servers don't share state. Read by RPC methods that need to
@@ -119,6 +124,9 @@ type Server struct {
 func (s *Server) SetPostTurnProcessor(pt tools.PostTurnProcessor) {
 	s.postTurn = pt
 }
+
+// SetStaticDir sets the data directory whose "static" subfolder is served at /static/.
+func (s *Server) SetStaticDir(dataDir string) { s.staticDir = dataDir }
 
 // SetToolPolicy sets the tool policy engine used to enforce per-agent tool
 // access on the MCP bridge server (see internal/mcp/bridge_server.go).
@@ -337,6 +345,18 @@ func (s *Server) BuildMux() *http.ServeMux {
 		mux.Handle("/api/mcp/", mcpServerTokenAuthMiddleware(s.cfg.Gateway.MCPServerToken, crudHandler))
 	} else {
 		slog.Info("mcp.crud_disabled: no gateway.mcp_server_token configured, CRUD MCP server is not mounted at /api/mcp/")
+	}
+
+	// User-published HTML (mantomanagent route). Unauthenticated by design (S1,
+	// localhost deployments); hardening lives in staticSecureHandler.
+	if s.staticDir != "" {
+		staticRoot := filepath.Join(s.staticDir, "static")
+		if err := os.MkdirAll(staticRoot, 0o755); err != nil {
+			slog.Warn("static: cannot create dir, /static/ not mounted", "dir", staticRoot, "error", err)
+		} else {
+			mux.Handle("/static/", staticSecureHandler(staticRoot))
+			slog.Info("serving published static HTML", "dir", staticRoot)
+		}
 	}
 
 	// Embedded web UI (built with -tags embedui). Catch-all after all API routes.
