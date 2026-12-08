@@ -109,8 +109,7 @@ type Server struct {
 	httpServer *http.Server
 	mux        *http.ServeMux
 
-	// staticDir is the data dir whose "static" subfolder is served at /static/.
-	// Empty → /static/ is not mounted.
+	// staticDir is the optional data dir used by the route publishing CLI.
 	staticDir string
 
 	// publicURLSnapshot remembers the gateway's externally reachable base URL
@@ -125,7 +124,7 @@ func (s *Server) SetPostTurnProcessor(pt tools.PostTurnProcessor) {
 	s.postTurn = pt
 }
 
-// SetStaticDir sets the data directory whose "static" subfolder is served at /static/.
+// SetStaticDir sets the data directory for HTML published by the route CLI.
 func (s *Server) SetStaticDir(dataDir string) { s.staticDir = dataDir }
 
 // SetToolPolicy sets the tool policy engine used to enforce per-agent tool
@@ -347,17 +346,12 @@ func (s *Server) BuildMux() *http.ServeMux {
 		slog.Info("mcp.crud_disabled: no gateway.mcp_server_token configured, CRUD MCP server is not mounted at /api/mcp/")
 	}
 
-	// User-published HTML (mantomanagent route). Unauthenticated by design (S1,
-	// localhost deployments); hardening lives in staticSecureHandler.
+	// Both the working directory and CLI-published HTML use the same access gate.
+	staticRoots := []string{"static"}
 	if s.staticDir != "" {
-		staticRoot := filepath.Join(s.staticDir, "static")
-		if err := os.MkdirAll(staticRoot, 0o755); err != nil {
-			slog.Warn("static: cannot create dir, /static/ not mounted", "dir", staticRoot, "error", err)
-		} else {
-			mux.Handle("/static/", staticSecureHandler(staticRoot))
-			slog.Info("serving published static HTML", "dir", staticRoot)
-		}
+		staticRoots = append(staticRoots, filepath.Join(s.staticDir, "static"))
 	}
+	mux.Handle("/s/", staticSecureHandler(loadStaticUsername(), loadStaticPassword(), staticRoots...))
 
 	// Embedded web UI (built with -tags embedui). Catch-all after all API routes.
 	// When the build does NOT include the embedui tag, webui.Handler() returns nil

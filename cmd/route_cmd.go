@@ -25,10 +25,11 @@ var (
 const defaultGatewayPort = 18790
 
 func routeCmd() *cobra.Command {
-	var project, slug, baseURL string
+	var project, slug, baseURL, tenantSlug, teamID, title string
+	var noDB bool
 	cmd := &cobra.Command{
 		Use:   "route <html-path>",
-		Short: "Publish a local HTML file to the gateway /static/ directory",
+		Short: "Publish a local HTML file to the gateway /s/ directory",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := config.Load(resolveConfigPath())
@@ -46,15 +47,39 @@ func routeCmd() *cobra.Command {
 				}
 				baseURL = fmt.Sprintf("http://localhost:%d", port)
 			}
+			urlPath := fmt.Sprintf("/s/diagrams/%s/%s", project, destName)
 			// stdout only (S8): never logged via slog.
-			fmt.Fprintf(cmd.OutOrStdout(), "Published: %s/static/diagrams/%s/%s\n",
-				strings.TrimRight(baseURL, "/"), project, destName)
+			fmt.Fprintf(cmd.OutOrStdout(), "Published: %s%s\n",
+				strings.TrimRight(baseURL, "/"), urlPath)
+
+			if !noDB {
+				if title == "" {
+					title = strings.TrimSuffix(destName, ".html")
+					title = strings.ReplaceAll(title, "-", " ")
+				}
+				if regErr := registerDiagramInVault(cmd.Context(), cfg, registerDiagramOpts{
+					srcPath:    args[0],
+					vaultPath:  "diagrams/" + project + "/" + destName,
+					urlPath:    urlPath,
+					project:    project,
+					title:      title,
+					tenantSlug: tenantSlug,
+					teamID:     teamID,
+				}); regErr != nil {
+					// Non-fatal: file is published, DB registration failed.
+					fmt.Fprintf(cmd.ErrOrStderr(), "warning: vault registration skipped: %v\n", regErr)
+				}
+			}
 			return nil
 		},
 	}
 	cmd.Flags().StringVar(&project, "project", "default", "project subfolder ([a-z0-9_-])")
 	cmd.Flags().StringVar(&slug, "slug", "", "output filename slug (default: normalized input basename)")
 	cmd.Flags().StringVar(&baseURL, "base-url", "", "base URL override (default: http://localhost:<gateway.port>)")
+	cmd.Flags().StringVar(&tenantSlug, "tenant", "", "tenant slug for vault registration (default: auto-detect single tenant)")
+	cmd.Flags().StringVar(&teamID, "team", "", "team UUID for vault registration; omit for shared scope")
+	cmd.Flags().StringVar(&title, "title", "", "diagram title (default: derived from filename)")
+	cmd.Flags().BoolVar(&noDB, "no-db", false, "skip vault registration (publish file only)")
 	return cmd
 }
 

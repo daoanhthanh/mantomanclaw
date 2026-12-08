@@ -477,6 +477,7 @@ type GatewayConfig struct {
 	BackgroundProvider      string              `json:"background_provider,omitempty"`        // LLM provider for background workers (vault enrichment, consolidation)
 	BackgroundModel         string              `json:"background_model,omitempty"`           // LLM model for background workers
 	PublicURL               string              `json:"public_url,omitempty"`                 // public base URL for OAuth callbacks (e.g. "https://mantomanagent.example.com")
+	GatewayDomain           string              `json:"gateway_domain,omitempty"`             // public domain used to build clickable /s/ URLs in agent responses (e.g. "https://agent.example.com"). Set via MANTOMANAGENT_GATEWAY_DOMAIN.
 }
 
 // ToolsConfig controls tool availability, policy, and web search.

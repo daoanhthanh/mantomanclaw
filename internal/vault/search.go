@@ -58,6 +58,21 @@ type UnifiedSearchResult struct {
 	Score   float64
 	DocType string
 	Snippet string
+	// URL is the public gateway URL path (e.g. "/s/diagrams/...") for vault
+	// docs that carry one in metadata (published diagrams). Empty otherwise.
+	URL string
+}
+
+// metadataURL extracts the "url" key from a vault document metadata map.
+// Returns "" when absent or not a string, so non-diagram docs are unaffected.
+func metadataURL(md map[string]any) string {
+	if md == nil {
+		return ""
+	}
+	if u, ok := md["url"].(string); ok {
+		return u
+	}
+	return ""
 }
 
 // VaultSearchService coordinates fan-out search across all registered stores.
@@ -117,6 +132,7 @@ func (s *VaultSearchService) Search(ctx context.Context, opts UnifiedSearchOptio
 					Score:   r.Score,
 					DocType: r.Document.DocType,
 					Snippet: r.Document.Path, // path as snippet fallback
+					URL:     metadataURL(r.Document.Metadata),
 				})
 			}
 			mu.Lock()

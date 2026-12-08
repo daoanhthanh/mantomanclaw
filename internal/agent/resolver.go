@@ -132,6 +132,10 @@ type ResolverDeps struct {
 	// TTS auto mode from config: "off", "always", "inbound", "tagged"
 	TTSAutoMode string
 
+	// GatewayDomain is the public domain used to build clickable /s/ URLs in
+	// agent responses (e.g. "https://agent.example.com"). Empty = disabled.
+	GatewayDomain string
+
 	// V3 auto-inject: episodic memory injection into system prompt (nil = disabled)
 	AutoInjector memory.AutoInjector
 
@@ -530,6 +534,7 @@ func NewManagedResolver(deps ResolverDeps) ResolverFunc {
 			SelfEvolve:             ag.ParseSelfEvolve(),
 			AllowImageGeneration:   ag.ParseAllowImageGeneration(),
 			TTSAutoMode:            deps.TTSAutoMode,
+			GatewayDomain:          deps.GatewayDomain,
 			SkillEvolve:            ag.AgentType == store.AgentTypePredefined && ag.ParseSkillEvolve(),
 			SkillNudgeInterval:     ag.ParseSkillNudgeInterval(),
 			WorkspaceSharing:       ag.ParseWorkspaceSharing(),

@@ -147,6 +147,11 @@ type SystemPromptConfig struct {
 	// [[tts]] directive guidance so the agent knows how to trigger voice responses.
 	TTSAutoMode string
 
+	// GatewayDomain is the public base URL for the gateway (e.g. "https://agent.example.com").
+	// When set, the agent is instructed to build clickable architecture diagram URLs by
+	// prepending this domain to vault_search result URLs (doc_type="diagram").
+	GatewayDomain string
+
 	// ShellDenyGroups holds effective deny group overrides for this agent.
 	// nil = all defaults. Used to adapt system prompt instructions.
 	ShellDenyGroups map[string]bool
@@ -428,6 +433,12 @@ func BuildSystemPrompt(cfg SystemPromptConfig) string {
 			if cfg.BitrixPortalDomain != "" {
 				lines = append(lines, buildBitrix24EntityLinkSection(cfg.BitrixPortalDomain, cfg.SenderID)...)
 			}
+		}
+		// Architecture diagram workflow: when GatewayDomain is set, teach the
+		// agent to query vault_search(types="diagram") first and build clickable
+		// URLs from search results before attempting to generate new diagrams.
+		if cfg.GatewayDomain != "" && slices.Contains(cfg.ToolNames, "vault_search") {
+			lines = append(lines, buildArchitectureDiagramSection(cfg.GatewayDomain)...)
 		}
 	}
 
@@ -769,6 +780,29 @@ func buildWorkspaceSection(workspace string, sandboxEnabled bool, containerDir s
 		"",
 		fmt.Sprintf("Your working directory is: %s", displayDir),
 		guidance,
+		"",
+	}
+}
+
+// buildArchitectureDiagramSection teaches the agent the diagram-first workflow
+// for architecture questions: check the vault before generating anything new,
+// and build clickable URLs using the public gateway domain.
+func buildArchitectureDiagramSection(gatewayDomain string) []string {
+	domain := strings.TrimRight(gatewayDomain, "/")
+	return []string{
+		"## Architecture Diagrams",
+		"",
+		"When the user asks about architecture, system design, or requests a diagram:",
+		"",
+		"1. First call vault_search with a natural-language description of the architecture",
+		"   (add types=\"diagram\" to narrow the search). Diagram results carry a `url` path",
+		"   starting with /s/.",
+		"2. If a matching diagram is found, answer from it and give the user a clickable",
+		fmt.Sprintf("   link: %s + the url path from the search result (e.g. %s/s/diagrams/<project>/<file>.html).", domain, domain),
+		"   Do NOT call vault_read on diagrams — the link is enough.",
+		"3. If no matching diagram is found, use the archify skill to generate one,",
+		"   publish it via the `route` command, then give the user the clickable link",
+		fmt.Sprintf("   built the same way: %s/s/diagrams/<project>/<file>.html.", domain),
 		"",
 	}
 }

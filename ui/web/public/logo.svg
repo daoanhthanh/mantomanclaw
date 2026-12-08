@@ -1,32 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 578 646" width="1156" height="1292" role="img" aria-labelledby="title desc">
-<title id="title">AI Agent — company logo</title>
-<desc id="desc">Editable vector, preserving the company's distinctive asymmetric center: a left curved stroke, a shorter right descending stroke, the small central notch, and a continuous lower-right hook. No red annotations.</desc>
-<defs>
- <linearGradient id="teal" x1="92" y1="158" x2="489" y2="597" gradientUnits="userSpaceOnUse"><stop stop-color="#55B1A5"/><stop offset="0.52" stop-color="#3AA8A4"/><stop offset="1" stop-color="#377F93"/></linearGradient>
- <linearGradient id="face" x1="172" y1="171" x2="387" y2="302" gradientUnits="userSpaceOnUse"><stop stop-color="#315F78"/><stop offset="1" stop-color="#275775"/></linearGradient>
-</defs>
-<!-- The two outer descending strokes retain the recognizable corporate silhouette -->
-<g id="original-brand-outer-strokes" fill="url(#teal)">
- <path id="outer-left" d="M97 209 C123 209 148 227 148 260 V413 C148 442 163 456 193 457 V470 C193 483 187 486 176 486 C121 486 90 462 90 415 V216 Q90 209 97 209 Z"/>
- <path id="outer-right" d="M460 209 C435 209 409 230 409 261 V414 C409 443 395 455 355 455 V471 C355 485 361 491 378 491 C430 491 468 458 468 416 V216 Q468 209 460 209 Z"/>
-</g>
-<!-- Crucial red-box detail: these are two asymmetric interleaving brand strokes, NOT a symmetric U -->
-<g id="brand-shortened-middle-strokes" fill="url(#teal)">
- <path id="middle-left-shortened" d="M199 304 H204 C230 304 249 326 249 353 V409 C249 442 267 454 307 454 V507 H289 C228 507 191 469 191 416 V313 Q191 304 199 304 Z"/>
- <path id="middle-right-shortened" d="M358 304 H368 V408 C368 436 348 455 307 455 V357 C307 325 331 304 358 304 Z"/>
- <!-- The underhook begins in the narrow middle stem rather than the top of the U -->
- <path id="brand-lower-hook" d="M245 455 H307 V509 C307 531 313 540 334 540 H461 V556 C461 577 449 586 431 586 H315 C269 586 245 555 245 517 Z"/>
-</g>
-<g id="agent-helmet" fill="url(#teal)">
- <path id="helmet-arc" d="M131 201 C140 145 187 110 250 110 H310 C372 110 417 146 426 201 L403 219 C394 169 363 141 310 141 H250 C197 141 162 169 154 219 Z"/>
- <path id="antenna-pole" d="M269 65 H287 V119 H269 Z"/>
- <circle id="antenna-tip" cx="278" cy="52" r="26"/>
- <path id="left-ear" d="M78 230 H79 V325 H77 C58 325 43 309 43 289 V267 C43 246 59 230 78 230 Z"/>
- <path id="right-ear" d="M479 230 H480 C500 230 515 246 515 267 V289 C515 309 500 325 479 325 Z"/>
-</g>
-<g id="agent-face">
- <rect id="visor" x="173" y="172" width="211" height="121" rx="55" fill="url(#face)"/>
- <rect id="left-eye" x="222" y="209" width="27" height="49" rx="13.5" fill="#fff"/>
- <rect id="right-eye" x="308" y="209" width="27" height="49" rx="13.5" fill="#fff"/>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="43 26 472 560" width="1156" height="1292"
+  xmlns:v="https://vecta.io/nano">
+  <defs>
+    <linearGradient id="A" x1="92" y1="158" x2="489" y2="597" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#55b1a5" />
+      <stop offset=".52" stop-color="#3aa8a4" />
+      <stop offset="1" stop-color="#377f93" />
+    </linearGradient>
+    <linearGradient id="B" x1="172" y1="171" x2="387" y2="302" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#315f78" />
+      <stop offset="1" stop-color="#275775" />
+    </linearGradient>
+  </defs>
+  <g fill="url(#A)">
+    <path d="M97 209c26 0 51 18 51 51v153c0 29 15 43 45 44v13c0 13-6 16-17 16-55 0-86-24-86-71V216q0-7 7-7z" />
+    <path d="M460 209c-25 0-51 21-51 52v153c0 29-14 41-54 41v16c0 14 6 20 23 20 52 0 90-33 90-75V216q0-7-8-7z" />
+    <path d="M199 304h5c26 0 45 22 45 49v56c0 33 18 45 58 45v53h-18c-61 0-98-38-98-91V313q0-9 8-9z" />
+    <path d="M358 304h10v104c0 28-20 47-61 47v-98c0-32 24-53 51-53z" />
+    <path d="M245 455h62v54c0 22 6 31 27 31h127v16c0 21-12 30-30 30H315c-46 0-70-31-70-69z" />
+    <path d="M131 201c9-56 56-91 119-91h60c62 0 107 36 116 91l-23 18c-9-50-40-78-93-78h-60c-53 0-88 28-96 78z" />
+    <path d="M269 65h18v54h-18z" />
+    <circle cx="278" cy="52" r="26" />
+    <path d="M78 230h1v95h-2c-19 0-34-16-34-36v-22c0-21 16-37 35-37z" />
+    <path d="M479 230h1c20 0 35 16 35 37v22c0 20-15 36-36 36z" />
+  </g>
+  <rect x="173" y="172" width="211" height="121" rx="55" fill="url(#B)" />
+  <g fill="#fff">
+    <rect x="222" y="209" width="27" height="49" rx="13.5" />
+    <rect x="308" y="209" width="27" height="49" rx="13.5" />
+  </g>
 </svg>

@@ -266,6 +266,7 @@ func (l *Loop) buildMessages(ctx context.Context, history []providers.Message, s
 		ShellDenyGroups:        l.shellDenyGroups,
 		SelfEvolve:             l.selfEvolve,
 		TTSAutoMode:            l.ttsAutoMode,
+		GatewayDomain:          l.gatewayDomain,
 		ProviderType:           providerTypeOf(l.provider),
 		CredentialCLIContext:   l.buildCredentialCLIContext(ctx),
 		IsBootstrap:            hadBootstrap && l.agentType != store.AgentTypePredefined,

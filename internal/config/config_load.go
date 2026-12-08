@@ -256,6 +256,7 @@ func (c *Config) applyEnvOverrides() {
 
 	// Gateway host/port
 	envStr("MANTOMANAGENT_HOST", &c.Gateway.Host)
+	envStr("MANTOMANAGENT_GATEWAY_DOMAIN", &c.Gateway.GatewayDomain)
 	if v := os.Getenv("MANTOMANAGENT_PORT"); v != "" {
 		if port, err := strconv.Atoi(v); err == nil && port > 0 {
 			c.Gateway.Port = port

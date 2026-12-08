@@ -139,6 +139,9 @@ func (t *VaultSearchTool) Execute(ctx context.Context, args map[string]any) *Res
 		if hint != "" {
 			sb.WriteString(hint)
 		}
+		if r.URL != "" {
+			sb.WriteString(fmt.Sprintf("\n   url: %s (public link: prepend the gateway domain)", r.URL))
+		}
 		if r.Snippet != "" {
 			sb.WriteString(fmt.Sprintf("\n   %s", r.Snippet))
 		}

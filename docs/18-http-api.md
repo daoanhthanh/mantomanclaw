@@ -1688,6 +1688,12 @@ Invalidate the voice cache for the current tenant, forcing a fresh fetch on the 
 
 Auth via Bearer token or `?token=` query param (for `<img>` tags). MIME type auto-detected. Path traversal blocked.
 
+### Password-protected static HTML
+
+Place HTML files in `./static` relative to the gateway's working directory. For Docker Compose, bind-mount `./static:/app/static:ro`. Open `/static/<path>.html` or use a trailing `/` to open an `index.html`. Directory listings and non-HTML files are not served. Links published by `mantomanagent route` use the same protection.
+
+Set `MANTOMANAGENT_STATIC_RESOURCE_PWD` in `.env` and restart the gateway. Optionally set `MANTOMANAGENT_STATIC_RESOURCE_USR` to enforce a specific username; when unset, any username is accepted. A process environment value takes precedence over `.env`; a missing or empty password disables `/static/`. Use HTTPS outside local development; the credentials grant access to all published HTML, regardless of tenant.
+
 ---
 
 ## 29. API Keys

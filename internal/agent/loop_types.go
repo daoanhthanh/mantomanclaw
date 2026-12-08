@@ -214,6 +214,10 @@ type Loop struct {
 	// TTS auto mode from config: "off", "always", "inbound", "tagged"
 	ttsAutoMode string
 
+	// gatewayDomain is the public domain for building clickable /s/ URLs in
+	// agent responses (e.g. "https://agent.example.com"). Empty = disabled.
+	gatewayDomain string
+
 	// Skill learning loop: when skillEvolve=true, the loop injects nudges reminding
 	// the agent to capture reusable patterns as skills via skill_manage.
 	skillEvolve        bool
@@ -419,6 +423,10 @@ type LoopConfig struct {
 	// When "tagged", inject [[tts]] directive guidance into system prompt.
 	TTSAutoMode string
 
+	// GatewayDomain is the public domain for building clickable /s/ URLs in
+	// agent responses (e.g. "https://agent.example.com"). Empty = disabled.
+	GatewayDomain string
+
 	// Skill evolution: agent learning loop config (from other_config JSONB)
 	SkillEvolve        bool
 	SkillNudgeInterval int // 0 = disabled, 15 = default
@@ -587,6 +595,7 @@ func NewLoop(cfg LoopConfig) *Loop {
 		selfEvolve:             cfg.SelfEvolve,
 		allowImageGeneration:   cfg.AllowImageGeneration,
 		ttsAutoMode:            cfg.TTSAutoMode,
+		gatewayDomain:          cfg.GatewayDomain,
 		skillEvolve:            cfg.SkillEvolve,
 		skillNudgeInterval:     cfg.SkillNudgeInterval,
 		isTeamLead:             cfg.IsTeamLead,

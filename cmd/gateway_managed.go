@@ -271,6 +271,7 @@ func wireExtras(
 		SystemConfigs:          stores.SystemConfigs,
 		Workspace:              workspace,
 		TTSAutoMode:            appCfg.Tts.Auto,
+		GatewayDomain:          appCfg.Gateway.GatewayDomain,
 		AutoInjector:           autoInjector,
 		EvolutionMetricsStore:  stores.EvolutionMetrics,
 		DomainBus:              domainBus,
