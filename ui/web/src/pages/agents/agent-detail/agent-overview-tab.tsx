@@ -9,6 +9,7 @@ import { ModelBudgetSection } from "./overview-sections/model-budget-section";
 import { SkillsSection } from "./overview-sections/skills-section";
 import { EvolutionSection } from "./overview-sections/evolution-section";
 import { PromptSettingsSection } from "./overview-sections/prompt-settings-section";
+import { DmGuardSection } from "./overview-sections/dm-guard-section";
 import { PinnedSkillsSection } from "./overview-sections/pinned-skills-section";
 import { OrchestrationSection } from "./overview-sections/orchestration-section";
 import { CapabilitiesSection } from "./overview-sections/capabilities-section";
@@ -193,6 +194,8 @@ export function AgentOverviewTab({ agent, onUpdate, heartbeat, onManageCodexPool
         onToolsToggle={setToolsEnabled}
         onToolsChange={setTools}
       />
+
+      <DmGuardSection agent={agent} onUpdate={onUpdate} />
 
       <StickySaveBar
         onSave={handleSave}

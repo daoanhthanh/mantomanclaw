@@ -225,6 +225,13 @@
     },
     "capabilities": "能力",
     "llmSeesAs": "LLM会看到这个为",
+    "dmGuard": {
+      "title": "私信中只读",
+      "hint": "用户在私信中聊天时，禁用写入、执行、部署等所有非只读工具。群聊和频道中仍可使用。",
+      "allowedLabel": "私信中仍允许的工具",
+      "allowedPlaceholder": "mcp_docs__search",
+      "allowedHint": "可选。每行一个工具名。非只读且不在此列表中的工具都会被禁用。"
+    },
     "prompt": {
       "title": "系统提示模式",
       "mode": {

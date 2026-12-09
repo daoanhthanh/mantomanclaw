@@ -225,6 +225,13 @@
     },
     "capabilities": "Khả năng",
     "llmSeesAs": "LLM nhìn thấy đây là",
+    "dmGuard": {
+      "title": "Chỉ đọc trong tin nhắn riêng (DM)",
+      "hint": "Chặn tool ghi, exec, deploy và mọi tool không chỉ đọc khi user chat DM. Vẫn dùng được trong group chat và channel.",
+      "allowedLabel": "Tool vẫn được phép trong DM",
+      "allowedPlaceholder": "mcp_docs__search",
+      "allowedHint": "Tùy chọn. Mỗi dòng một tên tool. Tool không chỉ đọc và không nằm trong danh sách này sẽ bị chặn."
+    },
     "prompt": {
       "title": "Chế độ System Prompt",
       "mode": {

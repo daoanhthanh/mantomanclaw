@@ -183,6 +183,13 @@
     "skills": "Skills",
     "capabilities": "Capabilities",
     "llmSeesAs": "LLM sees this as",
+    "dmGuard": {
+      "title": "Read-only in direct messages",
+      "hint": "Block write, exec, deploy and other non-read-only tools when the user chats in a DM. They still work in group chats and channels.",
+      "allowedLabel": "Tools still allowed in DMs",
+      "allowedPlaceholder": "mcp_docs__search",
+      "allowedHint": "Optional. One tool name per line. Everything not read-only and not listed here is blocked."
+    },
     "v3": {
       "title": "V3 Features",
       "pipeline": "V3 Pipeline",
