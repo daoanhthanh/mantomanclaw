@@ -1,37 +1,79 @@
 # deploy-mcp
 
-MCP server (Rust, rmcp 3.12) exposing two tools over **stdio** or **streamable HTTP**.
+MCP server for git and server operations. Supports both **stdio** and **Streamable HTTP** (bearer-auth) transports using [go-sdk v1.9.1](https://github.com/modelcontextprotocol/go-sdk).
 
-| Tool | Actions |
-|------|---------|
-| `git_tool` | status, log, diff, show, branches, fetch, pull (ff-only), checkout, commit, push |
-| `server_tool` | restart, clear_cache, deploy (`git pull --ff-only` + `post_deploy_step`) |
+## Tools
 
-## Run
+### `git_tool`
 
-```bash
-cargo build --release
+Git operations on the configured repository.
 
-# stdio (MCP client launches it as a child process)
-./target/release/deploy-mcp --repo /path/to/project stdio
+| `action` | Description |
+|---|---|
+| `status` | `git status --short --branch` |
+| `log` | Commit log. Optional `rev`, `limit` (default 20, max 200) |
+| `diff` | Diff worktree or staged (`staged: true`). Optional `rev` |
+| `show` | Show commit. Requires `rev` |
+| `branches` | List all branches |
+| `fetch` | Fetch. Optional `remote` (default `--all`) |
+| `pull` | Fast-forward only. Optional `remote`+`branch` (must be given together) |
+| `checkout` | Checkout `branch` |
+| `commit` | Stage `paths` (empty = all) then commit with `message` |
+| `push` | Push. Optional `remote`+`branch` (must be given together) |
 
-# HTTP at /mcp. Bearer token is mandatory (>= 16 chars).
-DEPLOY_MCP_TOKEN=... ./target/release/deploy-mcp --repo /path/to/project http --bind 127.0.0.1:8808
+### `server_tool`
+
+| `action` | Description |
+|---|---|
+| `restart` | Restart app server _(stub — fill in `RestartServer()` in `server_ops.go`)_ |
+| `clear_cache` | Clear caches _(stub)_ |
+| `deploy` | `git pull --ff-only` then `PostDeployStep()` _(post-step stub)_ |
+
+## Usage
+
+### stdio (subprocess)
+
+```
+./deploy-mcp --repo /path/to/repo stdio
+# or
+DEPLOY_REPO=/path/to/repo ./deploy-mcp stdio
 ```
 
-Env: `DEPLOY_REPO`, `DEPLOY_MCP_BIND`, `DEPLOY_MCP_TOKEN`.
+### HTTP
 
-## What you still need to implement
+```
+./deploy-mcp --repo /path/to/repo http \
+  --bind 127.0.0.1:8808 \
+  --token "your-secret-token-at-least-16-chars"
+# or via env
+DEPLOY_REPO=/path/to/repo \
+DEPLOY_MCP_BIND=0.0.0.0:8808 \
+DEPLOY_MCP_TOKEN=your-secret-token \
+  ./deploy-mcp http
+```
 
-`src/server_ops.rs`, each returns `NotImplemented` until filled in:
+Every request to `/mcp` requires `Authorization: Bearer <token>`.
 
-- `restart_server()`
-- `clear_cache()`
-- `post_deploy_step()` (runs after the pull in `deploy`)
+## Build
 
-## Notes
+```
+cd deploy-mcp
+go build -o deploy-mcp .
+```
 
-- Git runs via argv (no shell); ref/branch/path args starting with `-` are rejected.
-- `deploy` pulls first, then runs `post_deploy_step`. While that step is a stub, a deploy moves the checkout and then reports an error.
-- HTTP follows MCP `2026-07-28`: requests need `Mcp-Method` header and `_meta` with protocolVersion/clientCapabilities. Standard clients do this.
-- Bind stays on `127.0.0.1` by default; put TLS/reverse proxy in front before exposing it.
+## Implement server ops
+
+Edit `server_ops.go`. Each function returns `errNotImplemented` until you wire it up:
+
+```go
+// RestartServer — example with systemctl:
+func RestartServer() (string, error) {
+    ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+    defer cancel()
+    out, err := exec.CommandContext(ctx, "systemctl", "restart", "myapp").CombinedOutput()
+    if err != nil {
+        return "", fmt.Errorf("restart failed: %w: %s", err, out)
+    }
+    return "restarted", nil
+}
+```
