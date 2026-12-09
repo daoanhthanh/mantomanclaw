@@ -253,6 +253,27 @@ func (a *AgentData) ParseAllowImageGeneration() bool {
 	return *bag.AllowImageGeneration
 }
 
+// ParseDMToolGuard reads the DM tool restriction from other_config:
+//
+//	{"dm_read_only": true, "dm_allowed_tools": ["mcp_docs__search"]}
+//
+// Default is off (all existing agents keep current behavior). Fail-closed on a
+// malformed value: a type error in either key enables the restriction rather
+// than silently dropping a security setting.
+func (a *AgentData) ParseDMToolGuard() (readOnly bool, allowedTools []string) {
+	if len(a.OtherConfig) <= 2 {
+		return false, nil
+	}
+	var bag struct {
+		DMReadOnly     bool     `json:"dm_read_only"`
+		DMAllowedTools []string `json:"dm_allowed_tools"`
+	}
+	if json.Unmarshal(a.OtherConfig, &bag) != nil {
+		return true, nil
+	}
+	return bag.DMReadOnly, bag.DMAllowedTools
+}
+
 // ParseInboundDebounceMs returns the per-agent inbound debounce override.
 // Missing or malformed config means "inherit global gateway.inbound_debounce_ms".
 func (a *AgentData) ParseInboundDebounceMs() (int, bool) {

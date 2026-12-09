@@ -161,6 +161,10 @@ func (l *Loop) buildFilteredTools(req *RunRequest, hadBootstrap bool, iteration,
 	}
 	toolDefs = filtered
 
+	// DM restriction: hide non-read-only tools when the agent opted into
+	// other_config.dm_read_only and this run is a direct message.
+	toolDefs = l.filterDMToolDefs(req.PeerKind, toolDefs, allowedTools)
+
 	// Final iteration: strip all tools to force a text-only response.
 	// Without this the model may keep requesting tools and exit with "...".
 	if iteration == maxIter {

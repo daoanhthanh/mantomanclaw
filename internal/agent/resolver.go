@@ -475,6 +475,7 @@ func NewManagedResolver(deps ResolverDeps) ResolverFunc {
 		}
 
 		restrictVal := true // always restrict agents to their workspace
+		dmReadOnly, dmAllowedTools := ag.ParseDMToolGuard()
 		loop := NewLoop(LoopConfig{
 			ID:                     ag.AgentKey,
 			DisplayName:            ag.DisplayName,
@@ -533,6 +534,8 @@ func NewManagedResolver(deps ResolverDeps) ResolverFunc {
 			PinnedSkills:           ag.ParsePinnedSkills(),
 			SelfEvolve:             ag.ParseSelfEvolve(),
 			AllowImageGeneration:   ag.ParseAllowImageGeneration(),
+			DMReadOnly:             dmReadOnly,
+			DMAllowedTools:         dmAllowedTools,
 			TTSAutoMode:            deps.TTSAutoMode,
 			GatewayDomain:          deps.GatewayDomain,
 			SkillEvolve:            ag.AgentType == store.AgentTypePredefined && ag.ParseSkillEvolve(),

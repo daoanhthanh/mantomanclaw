@@ -98,7 +98,6 @@ func (ws *Workstation) SanitizedView() *SanitizedWorkstation {
 					"user":                  m.JumpHost.User,
 					"hasKey":                m.JumpHost.PrivateKey != "",
 					"hasPassword":           m.JumpHost.Password != "",
-					"knownHostsFingerprint": m.JumpHost.KnownHostsFingerprint,
 				}
 			}
 		}

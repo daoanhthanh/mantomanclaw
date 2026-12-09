@@ -211,6 +211,12 @@ type Loop struct {
 	// Defaults to true; set false via other_config.allow_image_generation = false.
 	allowImageGeneration bool
 
+	// dmReadOnly: when true, runs with PeerKind=="direct" may only use read-only
+	// tools (plus dmAllowedTools). Set via other_config.dm_read_only.
+	dmReadOnly bool
+	// dmAllowedTools: extra canonical tool names permitted in restricted DMs.
+	dmAllowedTools map[string]bool
+
 	// TTS auto mode from config: "off", "always", "inbound", "tagged"
 	ttsAutoMode string
 
@@ -419,6 +425,10 @@ type LoopConfig struct {
 	// Defaults to true; set false to disable image generation for this agent.
 	AllowImageGeneration bool
 
+	// DMReadOnly / DMAllowedTools: see Loop.dmReadOnly. Default off.
+	DMReadOnly     bool
+	DMAllowedTools []string
+
 	// TTS auto mode from config: "off", "always", "inbound", "tagged"
 	// When "tagged", inject [[tts]] directive guidance into system prompt.
 	TTSAutoMode string
@@ -594,6 +604,8 @@ func NewLoop(cfg LoopConfig) *Loop {
 		pinnedSkills:           cfg.PinnedSkills,
 		selfEvolve:             cfg.SelfEvolve,
 		allowImageGeneration:   cfg.AllowImageGeneration,
+		dmReadOnly:             cfg.DMReadOnly,
+		dmAllowedTools:         toolNameSet(cfg.DMAllowedTools),
 		ttsAutoMode:            cfg.TTSAutoMode,
 		gatewayDomain:          cfg.GatewayDomain,
 		skillEvolve:            cfg.SkillEvolve,

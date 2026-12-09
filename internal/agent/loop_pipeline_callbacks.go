@@ -324,6 +324,14 @@ func countMCPToolDefs(toolDefs []providers.ToolDefinition) int {
 // guaranteed miss on every prefixed call.
 func (l *Loop) makeAuthorizeToolCall() func(ctx context.Context, state *pipeline.RunState, tc providers.ToolCall) (bool, string) {
 	return func(_ context.Context, state *pipeline.RunState, tc providers.ToolCall) (bool, string) {
+		// DM guard runs before the allowlist so a lazily-activated deferred tool
+		// (per-user MCP) can never reach execution from a restricted DM.
+		if state != nil && state.Input != nil {
+			if reason := l.dmDenial(state.Input.PeerKind, state.Input.SessionKey, tc.Name); reason != "" {
+				return false, reason
+			}
+		}
+
 		allowed := state.Tool.AllowedTools
 		if allowed == nil {
 			// nil allowlist means no per-iteration restriction (e.g. BuildFilteredTools not wired).
