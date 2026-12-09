@@ -19,18 +19,18 @@ import (
 // ── tool input / output types ─────────────────────────────────────────────────
 
 type GitInput struct {
-	Action  string   `json:"action"            jsonschema:"enum=status,enum=log,enum=diff,enum=show,enum=branches,enum=fetch,enum=pull,enum=checkout,enum=commit,enum=push,description=Git operation"`
-	Rev     string   `json:"rev,omitempty"     jsonschema:"description=Revision or ref (log/diff/show)"`
-	Branch  string   `json:"branch,omitempty"  jsonschema:"description=Branch name (checkout/pull/push)"`
-	Remote  string   `json:"remote,omitempty"  jsonschema:"description=Remote name (fetch/pull/push)"`
-	Message string   `json:"message,omitempty" jsonschema:"description=Commit message"`
-	Paths   []string `json:"paths,omitempty"   jsonschema:"description=Paths to stage for commit (empty = all)"`
-	Limit   uint     `json:"limit,omitempty"   jsonschema:"description=Max commits for log (default 20)"`
-	Staged  bool     `json:"staged,omitempty"  jsonschema:"description=Diff staged changes instead of worktree"`
+	Action  string   `json:"action"            jsonschema:"Git operation: status, log, diff, show, branches, fetch, pull, checkout, commit, push"`
+	Rev     string   `json:"rev,omitempty"     jsonschema:"Revision or ref (log/diff/show)"`
+	Branch  string   `json:"branch,omitempty"  jsonschema:"Branch name (checkout/pull/push)"`
+	Remote  string   `json:"remote,omitempty"  jsonschema:"Remote name (fetch/pull/push)"`
+	Message string   `json:"message,omitempty" jsonschema:"Commit message"`
+	Paths   []string `json:"paths,omitempty"   jsonschema:"Paths to stage for commit (empty = all)"`
+	Limit   uint     `json:"limit,omitempty"   jsonschema:"Max commits for log (default 20, max 200)"`
+	Staged  bool     `json:"staged,omitempty"  jsonschema:"Diff staged changes instead of worktree"`
 }
 
 type ServerInput struct {
-	Action string `json:"action" jsonschema:"enum=restart,enum=clear_cache,enum=deploy,description=Server operation"`
+	Action string `json:"action" jsonschema:"Server operation: restart, clear_cache, deploy"`
 }
 
 // noOut is the Out type for tools that return only text, not structured data.
