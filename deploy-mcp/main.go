@@ -152,18 +152,19 @@ func serverHandler(projects Projects) func(context.Context, *mcp.CallToolRequest
 		if err != nil {
 			return errResult(err), noOut{}, nil
 		}
+		repoPath := g.repo
 		var out string
 		switch in.Action {
 		case "restart":
-			out, err = RestartServer()
+			out, err = RestartProject(ctx, repoPath)
 		case "clear_cache":
-			out, err = ClearCache()
+			out, err = ClearCacheProject(ctx, repoPath)
 		case "deploy":
 			pulled, pullErr := g.Pull(ctx, "", "")
 			if pullErr != nil {
 				return errResult(fmt.Errorf("deploy pull: %w", pullErr)), noOut{}, nil
 			}
-			post, postErr := PostDeployStep()
+			post, postErr := PostDeployProject(ctx, repoPath)
 			if postErr != nil {
 				return errResult(fmt.Errorf("deploy post-step (pull succeeded): %w", postErr)), noOut{}, nil
 			}
