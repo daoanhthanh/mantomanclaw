@@ -4,9 +4,13 @@ MCP server for git and server operations. Supports both **stdio** and **Streamab
 
 ## Tools
 
+### `list_projects`
+
+Returns all configured projects and their repository paths. No parameters.
+
 ### `git_tool`
 
-Git operations on the configured repository.
+Git operations on a configured project repository.
 
 | `action` | Description |
 |---|---|
@@ -23,57 +27,133 @@ Git operations on the configured repository.
 
 ### `server_tool`
 
+Server operations on a configured project. Reads commands from `.deploy-mcp.yaml` in the project's repo root.
+
 | `action` | Description |
 |---|---|
-| `restart` | Restart app server _(stub — fill in `RestartServer()` in `server_ops.go`)_ |
-| `clear_cache` | Clear caches _(stub)_ |
-| `deploy` | `git pull --ff-only` then `PostDeployStep()` _(post-step stub)_ |
+| `restart` | Run `restart` commands from `.deploy-mcp.yaml` |
+| `clear_cache` | Run `clear_cache` commands from `.deploy-mcp.yaml` |
+| `deploy` | `git pull --ff-only` then run `post_deploy` commands |
+
+All three tools accept an optional `project` field to select the target project.
+When only one project is configured, `project` can be omitted.
+
+## Project config: `.deploy-mcp.yaml`
+
+Each project defines its own deployment commands in a `.deploy-mcp.yaml` file at the repo root. No Go code changes needed when adding a new project.
+
+```yaml
+# .deploy-mcp.yaml — place at the root of each project repo
+restart:
+  - systemctl restart myapp       # or: pm2 restart app
+
+clear_cache:
+  - redis-cli FLUSHDB
+
+post_deploy:                      # runs after git pull --ff-only
+  - make build
+  - make migrate
+  - systemctl reload myapp
+```
+
+Each entry is a command string, split on whitespace into argv (no shell), run inside the repo directory with a 120 s timeout. If a step fails, execution stops and the error is returned.
+
+If `.deploy-mcp.yaml` is missing, `server_tool` returns a clear error.
+
+### Examples by stack
+
+**Node.js / PM2**
+```yaml
+restart:
+  - pm2 restart my-api
+clear_cache:
+  - redis-cli FLUSHDB
+post_deploy:
+  - pnpm install --frozen-lockfile
+  - pnpm build
+  - pm2 restart my-api
+```
+
+**Go / systemd**
+```yaml
+restart:
+  - systemctl restart gateway
+clear_cache:
+  - find /tmp/gateway-cache -delete
+post_deploy:
+  - go build -o /usr/local/bin/gateway .
+  - systemctl restart gateway
+```
+
+**Docker Compose**
+```yaml
+restart:
+  - docker compose restart web
+clear_cache:
+  - docker compose exec web php artisan cache:clear
+post_deploy:
+  - docker compose pull
+  - docker compose up -d
+  - docker compose exec web php artisan migrate --force
+```
 
 ## Usage
 
-### stdio (subprocess)
+### Multi-project (recommended)
 
-```
-./deploy-mcp --repo /path/to/repo stdio
-# or
-DEPLOY_REPO=/path/to/repo ./deploy-mcp stdio
+```bash
+./deploy-mcp \
+  --project api=/srv/api \
+  --project web=/srv/web \
+  stdio
 ```
 
-### HTTP
+Each project must have its own `.deploy-mcp.yaml`.
 
+### Single project
+
+```bash
+# flag
+./deploy-mcp --project main=/srv/api stdio
+
+# legacy env var (creates project named "default")
+DEPLOY_REPO=/srv/api ./deploy-mcp stdio
 ```
-./deploy-mcp --repo /path/to/repo http \
+
+When only one project is configured, the `project` field in tool calls can be omitted.
+
+### HTTP transport
+
+```bash
+./deploy-mcp \
+  --project api=/srv/api \
+  --project web=/srv/web \
+  http \
   --bind 127.0.0.1:8808 \
   --token "your-secret-token-at-least-16-chars"
-# or via env
-DEPLOY_REPO=/path/to/repo \
-DEPLOY_MCP_BIND=0.0.0.0:8808 \
-DEPLOY_MCP_TOKEN=your-secret-token \
-  ./deploy-mcp http
 ```
+
+Environment variables: `DEPLOY_MCP_BIND`, `DEPLOY_MCP_TOKEN`.
 
 Every request to `/mcp` requires `Authorization: Bearer <token>`.
 
 ## Build
 
-```
+```bash
 cd deploy-mcp
 go build -o deploy-mcp .
 ```
 
-## Implement server ops
+## Connect to the gateway
 
-Edit `server_ops.go`. Each function returns `errNotImplemented` until you wire it up:
+In the web UI: **Settings → MCP Servers → Add**
 
-```go
-// RestartServer — example with systemctl:
-func RestartServer() (string, error) {
-    ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-    defer cancel()
-    out, err := exec.CommandContext(ctx, "systemctl", "restart", "myapp").CombinedOutput()
-    if err != nil {
-        return "", fmt.Errorf("restart failed: %w: %s", err, out)
-    }
-    return "restarted", nil
-}
-```
+| Field | stdio | HTTP |
+|---|---|---|
+| Transport | `stdio` | `streamable-http` |
+| Command | `/path/to/deploy-mcp` | — |
+| Args | `--project api=/srv/api stdio` | — |
+| URL | — | `http://127.0.0.1:8808/mcp` |
+| Auth header | — | `Authorization: Bearer <token>` |
+
+Then attach the MCP server to an agent in its **Overview → Tools** tab.
