@@ -146,14 +146,80 @@ go build -o deploy-mcp .
 
 ## Connect to the gateway
 
-In the web UI: **Settings → MCP Servers → Add**
+### Via config.json
 
-| Field | stdio | HTTP |
+Thêm vào `mcp_servers` trong `config.json` của gateway:
+
+**stdio (khuyến nghị cho local/same-server):**
+
+```json
+{
+  "mcp_servers": {
+    "deploy": {
+      "transport": "stdio",
+      "command": "/usr/local/bin/deploy-mcp",
+      "args": [
+        "--project", "api=/srv/api",
+        "--project", "web=/srv/web",
+        "stdio"
+      ],
+      "tool_prefix": "deploy_"
+    }
+  }
+}
+```
+
+**Streamable HTTP (remote server hoặc multi-instance):**
+
+```json
+{
+  "mcp_servers": {
+    "deploy": {
+      "transport": "streamable-http",
+      "url": "http://127.0.0.1:8808/mcp",
+      "headers": {
+        "Authorization": "Bearer your-secret-token"
+      },
+      "tool_prefix": "deploy_",
+      "timeout_sec": 120
+    }
+  }
+}
+```
+
+> `tool_prefix` tùy chọn — tránh đụng tên với tool khác. Agent sẽ thấy `deploy_git_tool`, `deploy_server_tool`, `deploy_list_projects`.
+
+### Via Web UI
+
+**Settings → MCP Servers → Add**
+
+| Field | stdio | streamable-http |
 |---|---|---|
 | Transport | `stdio` | `streamable-http` |
-| Command | `/path/to/deploy-mcp` | — |
-| Args | `--project api=/srv/api stdio` | — |
+| Command | `/usr/local/bin/deploy-mcp` | — |
+| Args | `--project api=/srv/api --project web=/srv/web stdio` | — |
 | URL | — | `http://127.0.0.1:8808/mcp` |
-| Auth header | — | `Authorization: Bearer <token>` |
+| Headers | — | `Authorization: Bearer <token>` |
+| Tool prefix | `deploy_` | `deploy_` |
+| Timeout | — | `120` |
 
-Then attach the MCP server to an agent in its **Overview → Tools** tab.
+Sau đó vào **agent → Overview → Tools** → chọn MCP server vừa thêm.
+
+### Gắn vào agent cụ thể (config.json)
+
+Nếu chỉ muốn một agent nhất định dùng deploy-mcp thay vì toàn bộ gateway:
+
+```json
+{
+  "mcp_servers": {
+    "deploy": {
+      "transport": "stdio",
+      "command": "/usr/local/bin/deploy-mcp",
+      "args": ["--project", "api=/srv/api", "stdio"],
+      "enabled": false
+    }
+  }
+}
+```
+
+Đặt `"enabled": false` ở global, rồi bật cho từng agent qua Web UI **Overview → Tools → enable**.
