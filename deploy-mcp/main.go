@@ -11,14 +11,66 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/spf13/cobra"
 )
 
+// ── project registry ──────────────────────────────────────────────────────────
+
+// Projects maps project names to their absolute repo paths.
+// Names are the only way a tool call selects a repo — arbitrary paths are never
+// accepted from the caller, preventing path traversal.
+type Projects map[string]string
+
+// parseProjectFlag parses "name=/path/to/repo" into (name, absPath, err).
+func parseProjectFlag(s string) (string, string, error) {
+	idx := strings.IndexByte(s, '=')
+	if idx <= 0 {
+		return "", "", fmt.Errorf("--project must be name=path, got %q", s)
+	}
+	name := s[:idx]
+	path := s[idx+1:]
+	if strings.ContainsAny(name, "/ ") {
+		return "", "", fmt.Errorf("project name must not contain '/' or spaces: %q", name)
+	}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", "", fmt.Errorf("project %q: invalid path: %w", name, err)
+	}
+	return name, abs, nil
+}
+
+func (p Projects) names() string {
+	names := make([]string, 0, len(p))
+	for n := range p {
+		names = append(names, n)
+	}
+	return strings.Join(names, ", ")
+}
+
+func (p Projects) get(project string) (*Git, error) {
+	if project == "" {
+		if len(p) == 1 {
+			for _, path := range p {
+				return newGit(path), nil
+			}
+		}
+		return nil, fmt.Errorf("project is required when multiple projects are configured; available: %s", p.names())
+	}
+	path, ok := p[project]
+	if !ok {
+		return nil, fmt.Errorf("unknown project %q; available: %s", project, p.names())
+	}
+	return newGit(path), nil
+}
+
 // ── tool input / output types ─────────────────────────────────────────────────
 
 type GitInput struct {
+	// Project selects the target repository. Can be omitted when only one project is configured.
+	Project string   `json:"project,omitempty" jsonschema:"Project name (omit when only one project is configured)"`
 	Action  string   `json:"action"            jsonschema:"Git operation: status, log, diff, show, branches, fetch, pull, checkout, commit, push"`
 	Rev     string   `json:"rev,omitempty"     jsonschema:"Revision or ref (log/diff/show)"`
 	Branch  string   `json:"branch,omitempty"  jsonschema:"Branch name (checkout/pull/push)"`
@@ -30,7 +82,9 @@ type GitInput struct {
 }
 
 type ServerInput struct {
-	Action string `json:"action" jsonschema:"Server operation: restart, clear_cache, deploy"`
+	// Project selects the target repository. Can be omitted when only one project is configured.
+	Project string `json:"project,omitempty" jsonschema:"Project name (omit when only one project is configured)"`
+	Action  string `json:"action"            jsonschema:"Server operation: restart, clear_cache, deploy"`
 }
 
 // noOut is the Out type for tools that return only text, not structured data.
@@ -48,14 +102,13 @@ func errResult(err error) *mcp.CallToolResult {
 
 // ── tool handlers ─────────────────────────────────────────────────────────────
 
-// gitHandler dispatches GitInput to the corresponding Git method.
-// Signature matches mcp.ToolHandlerFor[GitInput, noOut].
-func gitHandler(g *Git) func(context.Context, *mcp.CallToolRequest, GitInput) (*mcp.CallToolResult, noOut, error) {
+func gitHandler(projects Projects) func(context.Context, *mcp.CallToolRequest, GitInput) (*mcp.CallToolResult, noOut, error) {
 	return func(ctx context.Context, _ *mcp.CallToolRequest, in GitInput) (*mcp.CallToolResult, noOut, error) {
-		var (
-			out string
-			err error
-		)
+		g, err := projects.get(in.Project)
+		if err != nil {
+			return errResult(err), noOut{}, nil
+		}
+		var out string
 		switch in.Action {
 		case "status":
 			out, err = g.Status(ctx)
@@ -93,14 +146,13 @@ func gitHandler(g *Git) func(context.Context, *mcp.CallToolRequest, GitInput) (*
 	}
 }
 
-// serverHandler dispatches ServerInput to server ops.
-// Signature matches mcp.ToolHandlerFor[ServerInput, noOut].
-func serverHandler(g *Git) func(context.Context, *mcp.CallToolRequest, ServerInput) (*mcp.CallToolResult, noOut, error) {
+func serverHandler(projects Projects) func(context.Context, *mcp.CallToolRequest, ServerInput) (*mcp.CallToolResult, noOut, error) {
 	return func(ctx context.Context, _ *mcp.CallToolRequest, in ServerInput) (*mcp.CallToolResult, noOut, error) {
-		var (
-			out string
-			err error
-		)
+		g, err := projects.get(in.Project)
+		if err != nil {
+			return errResult(err), noOut{}, nil
+		}
+		var out string
 		switch in.Action {
 		case "restart":
 			out, err = RestartServer()
@@ -128,20 +180,27 @@ func serverHandler(g *Git) func(context.Context, *mcp.CallToolRequest, ServerInp
 
 // ── server builder ────────────────────────────────────────────────────────────
 
-func buildServer(g *Git) *mcp.Server {
+func buildServer(projects Projects) *mcp.Server {
+	projectList := projects.names()
 	srv := mcp.NewServer(&mcp.Implementation{Name: "deploy-mcp", Version: "v1.0.0"}, nil)
 
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "git_tool",
-		Description: "Git operations on the deploy repository: " +
-			"status, log, diff, show, branches, fetch, pull (ff-only), checkout, commit, push.",
-	}, gitHandler(g))
+		Description: fmt.Sprintf(
+			"Git operations on a configured project repository. Available projects: %s. "+
+				"Actions: status, log, diff, show, branches, fetch, pull (ff-only), checkout, commit, push.",
+			projectList,
+		),
+	}, gitHandler(projects))
 
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "server_tool",
-		Description: "Server operations: restart (restart app server), " +
-			"clear_cache (flush caches), deploy (git pull --ff-only then post-deploy step).",
-	}, serverHandler(g))
+		Description: fmt.Sprintf(
+			"Server operations on a configured project. Available projects: %s. "+
+				"Actions: restart (restart app server), clear_cache (flush caches), deploy (git pull --ff-only then post-deploy step).",
+			projectList,
+		),
+	}, serverHandler(projects))
 
 	return srv
 }
@@ -167,33 +226,50 @@ func requireBearer(token string, next http.Handler) http.Handler {
 // ── CLI ───────────────────────────────────────────────────────────────────────
 
 func main() {
-	var repoPath string
+	var projectFlags []string
+
+	// parseProjects resolves --project flags and the legacy DEPLOY_REPO env.
+	parseProjects := func() (Projects, error) {
+		projects := Projects{}
+		for _, f := range projectFlags {
+			name, path, err := parseProjectFlag(f)
+			if err != nil {
+				return nil, err
+			}
+			projects[name] = path
+		}
+		// Legacy single-repo support via DEPLOY_REPO env → project "default".
+		if env := os.Getenv("DEPLOY_REPO"); env != "" && len(projects) == 0 {
+			abs, err := filepath.Abs(env)
+			if err != nil {
+				return nil, fmt.Errorf("DEPLOY_REPO: invalid path: %w", err)
+			}
+			projects["default"] = abs
+		}
+		if len(projects) == 0 {
+			return nil, fmt.Errorf("at least one --project name=path is required (or set DEPLOY_REPO)")
+		}
+		return projects, nil
+	}
 
 	root := &cobra.Command{
 		Use:   "deploy-mcp",
-		Short: "MCP server for git and server operations",
-		PersistentPreRunE: func(_ *cobra.Command, _ []string) error {
-			abs, err := filepath.Abs(repoPath)
-			if err != nil {
-				return fmt.Errorf("invalid repo path: %w", err)
-			}
-			repoPath = abs
-			return nil
-		},
+		Short: "MCP server for git and server operations (multi-project)",
 	}
-	root.PersistentFlags().StringVar(&repoPath, "repo", ".", "Repository path ($DEPLOY_REPO)")
-	if env := os.Getenv("DEPLOY_REPO"); env != "" {
-		_ = root.PersistentFlags().Set("repo", env)
-	}
+	root.PersistentFlags().StringArrayVar(&projectFlags, "project", nil,
+		`Project to serve as name=path (repeatable). Example: --project api=/srv/api --project web=/srv/web`)
 
 	// stdio
 	stdioCmd := &cobra.Command{
 		Use:   "stdio",
 		Short: "Serve over stdin/stdout",
 		RunE: func(_ *cobra.Command, _ []string) error {
-			g := newGit(repoPath)
-			slog.Info("deploy-mcp: serving stdio", "repo", repoPath)
-			return buildServer(g).Run(context.Background(), &mcp.StdioTransport{})
+			projects, err := parseProjects()
+			if err != nil {
+				return err
+			}
+			slog.Info("deploy-mcp: serving stdio", "projects", projects.names())
+			return buildServer(projects).Run(context.Background(), &mcp.StdioTransport{})
 		},
 	}
 
@@ -206,19 +282,18 @@ func main() {
 			if len(token) < 16 {
 				return fmt.Errorf("DEPLOY_MCP_TOKEN must be at least 16 characters")
 			}
-			g := newGit(repoPath)
-			srv := buildServer(g)
-
+			projects, err := parseProjects()
+			if err != nil {
+				return err
+			}
+			srv := buildServer(projects)
 			handler := mcp.NewStreamableHTTPHandler(
 				func(_ *http.Request) *mcp.Server { return srv },
-				// protocol 2026-07-28 requires Stateless=true on StreamableHTTPHandler
 				&mcp.StreamableHTTPOptions{Stateless: true},
 			)
-
 			mux := http.NewServeMux()
 			mux.Handle("/mcp", requireBearer(token, handler))
-
-			slog.Info("deploy-mcp: serving HTTP", "bind", bind, "repo", repoPath)
+			slog.Info("deploy-mcp: serving HTTP", "bind", bind, "projects", projects.names())
 			return http.ListenAndServe(bind, mux)
 		},
 	}
