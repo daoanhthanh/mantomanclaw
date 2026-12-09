@@ -178,6 +178,21 @@ func serverHandler(projects Projects) func(context.Context, *mcp.CallToolRequest
 	}
 }
 
+type ListProjectsInput struct{}
+
+func listProjectsHandler(projects Projects) func(context.Context, *mcp.CallToolRequest, ListProjectsInput) (*mcp.CallToolResult, noOut, error) {
+	return func(_ context.Context, _ *mcp.CallToolRequest, _ ListProjectsInput) (*mcp.CallToolResult, noOut, error) {
+		var sb strings.Builder
+		for name, path := range projects {
+			sb.WriteString(name)
+			sb.WriteString(" -> ")
+			sb.WriteString(path)
+			sb.WriteByte('\n')
+		}
+		return textResult(strings.TrimRight(sb.String(), "\n")), noOut{}, nil
+	}
+}
+
 // ── server builder ────────────────────────────────────────────────────────────
 
 func buildServer(projects Projects) *mcp.Server {
@@ -201,6 +216,11 @@ func buildServer(projects Projects) *mcp.Server {
 			projectList,
 		),
 	}, serverHandler(projects))
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "list_projects",
+		Description: "List all configured projects and their repository paths.",
+	}, listProjectsHandler(projects))
 
 	return srv
 }
