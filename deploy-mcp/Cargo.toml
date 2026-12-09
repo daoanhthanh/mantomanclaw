@@ -1,0 +1,22 @@
+[package]
+name = "deploy-mcp"
+version = "0.1.0"
+edition = "2021"
+description = "MCP server exposing git and server-ops tools (stdio + streamable HTTP)"
+
+[dependencies]
+rmcp = { version = "3.12", features = ["server", "macros", "transport-io", "transport-streamable-http-server"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "time", "io-util", "signal"] }
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+schemars = "1"
+clap = { version = "4", features = ["derive", "env"] }
+anyhow = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+subtle = "2"
+
+[profile.release]
+lto = true
+strip = true
