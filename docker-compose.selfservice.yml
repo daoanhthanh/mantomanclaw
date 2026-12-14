@@ -12,7 +12,8 @@
 
 services:
   mantomanagent-ui:
-    image: ghcr.io/nextlevelbuilder/goclaw-web:latest
+    image: mantomanagent-web:local
+    pull_policy: build
     build:
       context: ${MANTOMANAGENT_DIR:-.}/ui/web
       dockerfile: Dockerfile

@@ -356,6 +356,9 @@ func TestGatewayOperatorBootstrapCreatesBinaryGrantAndSensitiveTokenEnv(t *testi
 	if secureCLI.created.IsGlobal {
 		t.Fatal("gateway operator binary must be non-global")
 	}
+	if secureCLI.created.EncryptedEnv == nil {
+		t.Fatal("encrypted_env column is NOT NULL: binary must be created with a non-nil EncryptedEnv")
+	}
 	if secureCLI.created.BinaryPath == nil || *secureCLI.created.BinaryPath != "/usr/local/bin/mantomanagent" {
 		t.Fatalf("binary path not recorded: %#v", secureCLI.created.BinaryPath)
 	}

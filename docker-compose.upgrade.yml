@@ -11,15 +11,12 @@
 #   docker compose -f docker-compose.yml -f docker-compose.postgres.yml -f docker-compose.upgrade.yml run --rm upgrade --status
 #
 # The upgrade service runs mantomanagent upgrade and exits. Use --rm to auto-remove the container.
+# It reuses the locally built `mantomanagent:local` image: run `up -d` (which builds it) first.
 
 services:
   upgrade:
-    image: ghcr.io/nextlevelbuilder/goclaw:latest
-    build:
-      context: ${MANTOMANAGENT_DIR:-.}
-      dockerfile: Dockerfile
-      args:
-        ENABLE_OTEL: "false"
+    image: mantomanagent:local
+    pull_policy: never
     env_file:
       - path: .env
         required: false

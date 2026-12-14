@@ -143,6 +143,7 @@ func (h *AgentsHandler) ensureGatewayOperatorBinary(ctx context.Context, binaryP
 		BinaryName:     gatewayOperatorBinaryName,
 		BinaryPath:     &binaryPath,
 		Description:    gatewayOperatorDescription(),
+		EncryptedEnv:   []byte("{}"), // encrypted_env is NOT NULL; credentials are stored per agent
 		DenyArgs:       gatewayOperatorDenyArgs(),
 		DenyVerbose:    gatewayOperatorDenyVerbose(),
 		TimeoutSeconds: 30,
@@ -152,6 +153,7 @@ func (h *AgentsHandler) ensureGatewayOperatorBinary(ctx context.Context, binaryP
 		CreatedBy:      gatewayOperatorActor(ctx),
 	}
 	if err := h.secureCLI.Create(ctx, binary); err != nil {
+		slog.Warn("gateway_operator.bootstrap.create_binary_failed", "binary", gatewayOperatorBinaryName, "error", err)
 		if found, findErr := h.findGatewayOperatorBinaryConfig(ctx); findErr == nil && found != nil {
 			if updated, updateErr := h.applyGatewayOperatorBinaryPolicy(ctx, found, binaryPath); updateErr == nil {
 				return updated, nil

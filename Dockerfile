@@ -64,7 +64,7 @@ RUN set -eux; \
     if [ -n "$TAGS" ]; then TAGS="-tags $TAGS"; fi; \
     CGO_ENABLED=0 GOOS=linux \
     go build -ldflags="-s -w -X github.com/nextlevelbuilder/goclaw/cmd.Version=${VERSION} -X github.com/nextlevelbuilder/goclaw/cmd.CommitSHA=${COMMIT_SHA}" \
-    ${TAGS} -o /out/goclaw . && \
+    ${TAGS} -o /out/mantomanagent . && \
     CGO_ENABLED=0 GOOS=linux \
     go build -ldflags="-s -w" -o /out/pkg-helper ./cmd/pkg-helper
 
@@ -130,6 +130,7 @@ WORKDIR /app
 
 # Copy binary, migrations, and bundled skills
 COPY --from=builder /out/mantomanagent /app/mantomanagent
+RUN ln -sf /app/mantomanagent /usr/local/bin/mantomanagent
 COPY --from=builder /out/pkg-helper /app/pkg-helper
 COPY --from=builder /src/migrations/ /app/migrations/
 COPY --from=builder /src/skills/ /app/bundled-skills/
