@@ -57,6 +57,10 @@ func (p *OpenAIProvider) doRequest(ctx context.Context, body any) (io.ReadCloser
 	for k, v := range p.extraHeaders {
 		httpReq.Header.Set(k, v)
 	}
+	// Dynamic per-request headers computed from ChatRequest.Options (e.g.
+	// OpenCode Go x-opencode-session). Scoped once per Chat/ChatStream call so
+	// RetryDo retries reuse the same session ID.
+	applyScopedHeaders(httpReq.Header, scopedHeadersFromContext(ctx))
 
 	resp, err := p.client.Do(httpReq)
 	if err != nil {

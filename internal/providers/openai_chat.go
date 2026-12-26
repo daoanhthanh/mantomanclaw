@@ -17,6 +17,9 @@ func (p *OpenAIProvider) Chat(ctx context.Context, req ChatRequest) (*ChatRespon
 	if p.isOllamaEndpoint() {
 		return p.chatOllamaNative(ctx, req)
 	}
+	// Compute dynamic per-request headers once so RetryDo retries and the
+	// post-clamp retry share the same session identity (OpenCode Go).
+	ctx = withScopedHeaders(ctx, p.dynamicRequestHeaders(req))
 	model := p.resolveModel(req.Model)
 	body := p.buildRequestBody(model, req, false)
 	body = ApplyMiddlewares(body, p.middlewares, p.middlewareConfig(model, req))
@@ -68,6 +71,9 @@ func (p *OpenAIProvider) ChatStream(ctx context.Context, req ChatRequest, onChun
 	if p.isOllamaEndpoint() {
 		return p.chatStreamOllamaNative(ctx, req, onChunk)
 	}
+	// Compute dynamic per-request headers once so every chatStreamOnce attempt
+	// (in-stream error retries included) shares the same session identity.
+	ctx = withScopedHeaders(ctx, p.dynamicRequestHeaders(req))
 	cfg := p.retryConfig
 	if cfg.Attempts <= 0 {
 		cfg.Attempts = 1
