@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PROVIDER_TYPES, suggestUniqueProviderAlias } from "@/constants/providers";
+import { FIXED_API_BASE_TYPES, PROVIDER_TYPES, suggestUniqueProviderAlias } from "@/constants/providers";
 import { useProviders } from "@/pages/providers/hooks/use-providers";
 import { CLISection } from "@/pages/providers/provider-cli-section";
 import { OAuthSection } from "@/pages/providers/provider-oauth-section";
@@ -47,6 +47,8 @@ export function StepProvider({ onComplete, existingProvider }: StepProviderProps
   const isCLI = providerType === "claude_cli";
   // Local Ollama uses no API key — the server accepts any non-empty Bearer value internally
   const isOllama = providerType === "ollama";
+  // OpenCode packages pin their inference endpoint — api_base is fixed
+  const isFixedBase = !!FIXED_API_BASE_TYPES[providerType];
 
   const handleTypeChange = (value: string) => {
     setProviderType(value);
@@ -100,12 +102,17 @@ export function StepProvider({ onComplete, existingProvider }: StepProviderProps
     if (!isEditing && !isCLI && !isOllama && !apiKey.trim()) { setError(t("provider.errors.apiKeyRequired")); return; }
     setLoading(true);
     setError("");
+    // Fixed-base packages (OpenCode Go/Zen) always submit the preset endpoint;
+    // the backend rejects any other value.
+    const effectiveApiBase = isFixedBase
+      ? PROVIDER_TYPES.find((pt) => pt.value === providerType)?.apiBase ?? ""
+      : apiBase.trim();
     try {
       if (isEditing) {
         const patch: Record<string, unknown> = {
           name: name.trim(),
           provider_type: providerType,
-          api_base: apiBase.trim() || undefined,
+          api_base: effectiveApiBase || undefined,
         };
         // Only include api_key if user entered a new one
         if (apiKey.trim()) patch.api_key = apiKey.trim();
@@ -115,7 +122,7 @@ export function StepProvider({ onComplete, existingProvider }: StepProviderProps
         const provider = await createProvider({
           name: name.trim(),
           provider_type: providerType,
-          api_base: apiBase.trim() || undefined,
+          api_base: effectiveApiBase || undefined,
           api_key: isCLI || isOllama || isOAuth ? undefined : apiKey.trim(),
           enabled: true,
         }) as ProviderData;
@@ -210,15 +217,33 @@ export function StepProvider({ onComplete, existingProvider }: StepProviderProps
                 />
               </div>
 
+              {isFixedBase && (
+                <p className="text-xs text-muted-foreground">
+                  {providerType === "opencode_go"
+                    ? t("provider.opencodeGoHint")
+                    : t("provider.opencodeZenHint")}{" "}
+                  <a
+                    href="https://opencode.ai/console"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2"
+                  >
+                    {t("provider.opencodeConsoleLink")}
+                  </a>
+                </p>
+              )}
+
               <div className="space-y-2">
                 <Label className="inline-flex items-center gap-1.5">
                   {t("provider.apiBase")}
-                  <InfoTip text={t("provider.apiBaseHint")} />
+                  <InfoTip text={isFixedBase ? t("provider.apiBaseFixedHint") : t("provider.apiBaseHint")} />
                 </Label>
                 <Input
                   value={apiBase}
                   onChange={(e) => setApiBase(e.target.value)}
                   placeholder={apiBasePlaceholder}
+                  disabled={isFixedBase}
+                  readOnly={isFixedBase}
                 />
               </div>
             </>

@@ -108,7 +108,10 @@
     "oauthSetupPoolDesc": "稍后可在 agent 中继续添加已登录别名，用于池成员或 round robin。",
     "oauthAliasBadge": "路由键",
     "oauthDisplayNameBadge": "可选",
-    "lowercaseHint": "小写字母、数字、连字符"
+    "lowercaseHint": "小写字母、数字、连字符",
+    "opencodeGoHint": "OpenCode Go 使用订阅额度供编码代理使用。如果在 OpenCode Console 中启用了 \"Use balance\"，请求还可能扣除余额。",
+    "opencodeZenHint": "OpenCode Zen 按用量付费：每次请求都会计费，即使验证成功也一样。请在以下页面创建 API 密钥：",
+    "opencodeConsoleLink": "OpenCode Console"
   },
   "delete": {
     "title": "删除Provider",
@@ -129,7 +132,9 @@
     "perplexity": "Perplexity",
     "chatgpt_oauth": "ChatGPT Subscription (OAuth)",
     "yescale": "YesScale",
-    "acp": "ACP"
+    "acp": "ACP",
+    "opencode_go": "OpenCode Go（订阅）",
+    "opencode_zen": "OpenCode Zen（按量付费）"
   },
   "acp": {
     "description": "将兼容 ACP 的编程代理作为子进程进行编排。无需 API 密钥。",

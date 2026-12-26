@@ -94,7 +94,10 @@
     "oauthAliasHint": "Lowercase alias used in routing and pools.",
     "oauthDisplayNamePlaceholder": "Primary Codex account",
     "oauthDisplayNameHint": "Optional label shown in the dashboard.",
-    "lowercaseHint": "Lowercase, numbers, hyphens"
+    "lowercaseHint": "Lowercase, numbers, hyphens",
+    "opencodeGoHint": "OpenCode Go uses your subscription quota for coding agents. If \"Use balance\" is enabled in the OpenCode Console, requests may also draw down your balance.",
+    "opencodeZenHint": "OpenCode Zen is pay-as-you-go: every request is billed per use, even when verification succeeds. Create an API key in the",
+    "opencodeConsoleLink": "OpenCode Console"
   },
   "delete": {
     "title": "Delete Provider",
@@ -115,7 +118,9 @@
     "perplexity": "Perplexity",
     "chatgpt_oauth": "ChatGPT Subscription (OAuth)",
     "yescale": "YesScale",
-    "acp": "ACP"
+    "acp": "ACP",
+    "opencode_go": "OpenCode Go (Subscription)",
+    "opencode_zen": "OpenCode Zen (Pay-as-you-go)"
   },
   "acp": {
     "description": "Orchestrate ACP-compatible coding agents as subprocesses. No API key needed.",

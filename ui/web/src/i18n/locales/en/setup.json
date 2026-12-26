@@ -40,7 +40,11 @@
       "apiKeyRequired": "API key is required",
       "oauthProviderNotFound": "OAuth authentication succeeded, but the provider could not be found. Please try again.",
       "failedCreate": "Failed to create provider"
-    }
+    },
+    "apiBaseFixedHint": "This provider uses a fixed endpoint chosen by OpenCode — it cannot be changed.",
+    "opencodeGoHint": "OpenCode Go uses your subscription quota for coding agents. If \"Use balance\" is enabled in the OpenCode Console, requests may also draw down your balance.",
+    "opencodeZenHint": "OpenCode Zen is pay-as-you-go: every request is billed per use, even when verification succeeds. Create an API key in the",
+    "opencodeConsoleLink": "OpenCode Console"
   },
   "model": {
     "title": "Select & Verify Model",

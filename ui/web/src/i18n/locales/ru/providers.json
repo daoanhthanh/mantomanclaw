@@ -94,7 +94,10 @@
     "oauthAliasHint": "Строчный псевдоним, используемый в маршрутизации и пулах.",
     "oauthDisplayNamePlaceholder": "Основной аккаунт Codex",
     "oauthDisplayNameHint": "Необязательная метка, отображаемая в панели управления.",
-    "lowercaseHint": "Строчные буквы, цифры, дефисы"
+    "lowercaseHint": "Строчные буквы, цифры, дефисы",
+    "opencodeGoHint": "OpenCode Go использует квоту подписки для кодовых агентов. Если в OpenCode Console включён \"Use balance\", запросы также могут списываться с баланса.",
+    "opencodeZenHint": "OpenCode Zen работает по принципу pay-as-you-go: каждый запрос тарифицируется, даже если проверка прошла успешно. Создайте API-ключ в",
+    "opencodeConsoleLink": "OpenCode Console"
   },
   "delete": {
     "title": "Удалить провайдера",
@@ -115,7 +118,9 @@
     "perplexity": "Perplexity",
     "chatgpt_oauth": "Подписка ChatGPT (OAuth)",
     "yescale": "YesScale",
-    "acp": "ACP"
+    "acp": "ACP",
+    "opencode_go": "OpenCode Go (подписка)",
+    "opencode_zen": "OpenCode Zen (pay-as-you-go)"
   },
   "acp": {
     "description": "Оркестрация ACP-совместимых агентов кодирования в виде подпроцессов. Ключ API не требуется.",

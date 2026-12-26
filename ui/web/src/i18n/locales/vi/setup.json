@@ -40,7 +40,11 @@
       "apiKeyRequired": "API key là bắt buộc",
       "oauthProviderNotFound": "Xác thực OAuth thành công nhưng không tìm thấy provider. Vui lòng thử lại.",
       "failedCreate": "Không thể tạo provider"
-    }
+    },
+    "apiBaseFixedHint": "Provider này dùng endpoint cố định do OpenCode quy định — không thể thay đổi.",
+    "opencodeGoHint": "OpenCode Go dùng hạn mức thuê bao cho coding agent. Nếu bật \"Use balance\" trong OpenCode Console, request có thể trừ vào số dư.",
+    "opencodeZenHint": "OpenCode Zen tính tiền theo mức dùng: mọi request đều bị tính phí, kể cả khi xác minh thành công. Tạo API key tại",
+    "opencodeConsoleLink": "OpenCode Console"
   },
   "model": {
     "title": "Chọn & xác minh Model",
