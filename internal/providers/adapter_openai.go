@@ -16,6 +16,11 @@ type OpenAIAdapter struct {
 // NewOpenAIAdapter creates an adapter from ProviderConfig.
 func NewOpenAIAdapter(cfg ProviderConfig) (ProviderAdapter, error) {
 	p := NewOpenAIProvider(cfg.Name, cfg.APIKey, cfg.BaseURL, cfg.Model)
+	if cfg.ExtraOpts != nil {
+		if pt, ok := cfg.ExtraOpts["provider_type"].(string); ok && pt != "" {
+			p.WithProviderType(pt)
+		}
+	}
 	return &OpenAIAdapter{provider: p}, nil
 }
 
@@ -63,6 +68,11 @@ func (a *OpenAIAdapter) ToRequest(req ChatRequest) ([]byte, http.Header, error) 
 	}
 	// Mirror doRequest: provider-static headers (e.g. kimi_coding User-Agent).
 	for k, v := range a.provider.extraHeaders {
+		h.Set(k, v)
+	}
+	// Mirror doRequest: dynamic per-request headers derived from req.Options
+	// (e.g. OpenCode Go x-opencode-session).
+	for k, v := range a.provider.dynamicRequestHeaders(req) {
 		h.Set(k, v)
 	}
 

@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import type { ProviderData, ProviderInput } from "./hooks/use-providers";
 import { slugify } from "@/lib/slug";
-import { DEFAULT_CODEX_OAUTH_ALIAS, PROVIDER_TYPES, suggestUniqueProviderAlias } from "@/constants/providers";
+import { DEFAULT_CODEX_OAUTH_ALIAS, FIXED_API_BASE_TYPES, PROVIDER_TYPES, suggestUniqueProviderAlias } from "@/constants/providers";
 import { OAuthSection } from "./provider-oauth-section";
 import { CLISection } from "./provider-cli-section";
 import { ACPSection } from "./provider-acp-section";
@@ -107,6 +107,9 @@ export function ProviderFormDialog({ open, onOpenChange, onSubmit, existingProvi
       if (data.acpPermMode) settings.perm_mode = data.acpPermMode;
       if (data.acpWorkDir?.trim()) settings.work_dir = data.acpWorkDir.trim();
       if (Object.keys(settings).length > 0) payload.settings = settings;
+    } else if (FIXED_API_BASE_TYPES[data.providerType]) {
+      // Fixed-base packages (OpenCode Go/Zen) always submit the preset endpoint.
+      payload.api_base = PROVIDER_TYPES.find((pt) => pt.value === data.providerType)?.apiBase;
     }
 
     if (data.apiKey && data.apiKey !== "***") {
@@ -121,6 +124,9 @@ export function ProviderFormDialog({ open, onOpenChange, onSubmit, existingProvi
     setValue("providerType", v, { shouldValidate: true });
     const preset = PROVIDER_TYPES.find((pt) => pt.value === v);
     setValue("apiBase", preset?.apiBase || "");
+    // Switching packages invalidates any typed key — never carry it to a
+    // different provider_type.
+    setValue("apiKey", "");
     if (v === "chatgpt_oauth") {
       if (!name || providerType !== "chatgpt_oauth") {
         setValue("name", suggestUniqueProviderAlias(existingProviders));

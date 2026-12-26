@@ -18,7 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ConfigGroupHeader } from "@/components/shared/config-group-header";
-import { PROVIDER_TYPES } from "@/constants/providers";
+import { FIXED_API_BASE_TYPES, PROVIDER_TYPES } from "@/constants/providers";
 import { CLISection } from "../provider-cli-section";
 import { OAuthSection } from "../provider-oauth-section";
 import type { ProviderData, ProviderInput } from "@/types/provider";
@@ -59,6 +59,7 @@ export function ProviderAdvancedDialog({
   const isCLI = provider.provider_type === "claude_cli";
   const isOAuth = provider.provider_type === "chatgpt_oauth";
   const isStandard = !isACP && !isCLI && !isOAuth;
+  const isFixedBase = isStandard && !!FIXED_API_BASE_TYPES[provider.provider_type];
 
   const typeInfo = PROVIDER_TYPES.find((pt) => pt.value === provider.provider_type);
 
@@ -106,7 +107,10 @@ export function ProviderAdvancedDialog({
         if (acpWorkDir.trim()) settings.work_dir = acpWorkDir.trim();
         if (Object.keys(settings).length > 0) data.settings = settings;
       } else if (isStandard) {
-        data.api_base = apiBase.trim() || undefined;
+        // Fixed-base packages (OpenCode Go/Zen) always submit the preset endpoint.
+        data.api_base = isFixedBase
+          ? typeInfo?.apiBase
+          : apiBase.trim() || undefined;
         // Handle Ollama-specific settings
         if (provider.provider_type === "ollama" || provider.provider_type === "ollama_cloud") {
           const settings: Record<string, unknown> = {};
@@ -160,6 +164,19 @@ export function ProviderAdvancedDialog({
                 title={t("detail.connection")}
                 description={t("detail.connectionDesc")}
               />
+              {isFixedBase && (
+                <p className="text-xs text-muted-foreground">
+                  {provider.provider_type === "opencode_go" ? t("form.opencodeGoHint") : t("form.opencodeZenHint")}{" "}
+                  <a
+                    href="https://opencode.ai/console"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2"
+                  >
+                    {t("form.opencodeConsoleLink")}
+                  </a>
+                </p>
+              )}
               <div className="space-y-2">
                 <Label htmlFor="apiBase">{t("form.apiBase")}</Label>
                 <Input
@@ -167,6 +184,8 @@ export function ProviderAdvancedDialog({
                   value={apiBase}
                   onChange={(e) => setApiBase(e.target.value)}
                   placeholder={typeInfo?.placeholder || typeInfo?.apiBase || "https://api.example.com/v1"}
+                  disabled={isFixedBase}
+                  readOnly={isFixedBase}
                   className="text-base md:text-sm"
                 />
               </div>

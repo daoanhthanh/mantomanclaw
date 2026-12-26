@@ -40,7 +40,11 @@
       "apiKeyRequired": "API 密钥为必填项",
       "oauthProviderNotFound": "OAuth 认证成功，但未找到 Provider。请重试。",
       "failedCreate": "创建Provider失败"
-    }
+    },
+    "apiBaseFixedHint": "此 Provider 使用 OpenCode 指定的固定端点 — 无法更改。",
+    "opencodeGoHint": "OpenCode Go 使用订阅额度供编码代理使用。如果在 OpenCode Console 中启用了 \"Use balance\"，请求还可能扣除余额。",
+    "opencodeZenHint": "OpenCode Zen 按用量付费：每次请求都会计费，即使验证成功也一样。请在以下页面创建 API 密钥：",
+    "opencodeConsoleLink": "OpenCode Console"
   },
   "model": {
     "title": "选择并验证模型",

@@ -37,6 +37,8 @@ export const PROVIDER_TYPES: ProviderTypeInfo[] = [
   { value: "byteplus", label: "BytePlus ModelArk", apiBase: "https://ark.ap-southeast.bytepluses.com/api/v3", placeholder: "" },
   { value: "byteplus_coding", label: "BytePlus Coding Plan", apiBase: "https://ark.ap-southeast.bytepluses.com/api/coding/v3", placeholder: "" },
   { value: "kimi_coding", label: "Kimi Coding (Moonshot)", apiBase: "https://api.kimi.com/coding/v1", placeholder: "" },
+  { value: "opencode_go", label: "OpenCode Go (Subscription)", apiBase: "https://opencode.ai/inference/go/openai/v1", placeholder: "" },
+  { value: "opencode_zen", label: "OpenCode Zen (Pay-as-you-go)", apiBase: "https://opencode.ai/inference/openai/v1", placeholder: "" },
   { value: "ollama", label: "Ollama (Local)", apiBase: "http://localhost:11434/v1", placeholder: "" },
   { value: "ollama_cloud", label: "Ollama Cloud", apiBase: "https://ollama.com/v1", placeholder: "" },
   { value: "claude_cli", label: "Claude CLI (Local)", apiBase: "", placeholder: "" },
@@ -46,6 +48,19 @@ export const PROVIDER_TYPES: ProviderTypeInfo[] = [
 function providerAliasName(value: ProviderAliasSource): string {
   if (typeof value === "string") return value.trim().toLowerCase();
   return value.name?.trim().toLowerCase() ?? "";
+}
+
+/** Provider types whose upstream endpoint is fixed by the package — the UI
+ * must send the preset api_base and never allow editing it. */
+export const FIXED_API_BASE_TYPES: Record<string, true> = {
+  opencode_go: true,
+  opencode_zen: true,
+};
+
+/** Resolve the mandatory api_base for a provider type, or "" when the type
+ * allows a custom base. */
+export function fixedProviderAPIBase(providerType: string): string {
+  return PROVIDER_TYPES.find((pt) => pt.value === providerType && FIXED_API_BASE_TYPES[pt.value])?.apiBase ?? "";
 }
 
 export function suggestUniqueProviderAlias(

@@ -145,6 +145,15 @@ func aimlapiModels() []ModelInfo {
 }
 
 func openAIModelsAPIBase(providerType, apiBase string) string {
+	// Fixed-endpoint provider types always resolve to their package default —
+	// stored api_base is pinned to the same value, but ignoring it here keeps
+	// model listing on the correct OpenCode package even for drifted records.
+	switch providerType {
+	case store.ProviderOpenCodeGo:
+		return store.OpenCodeGoDefaultAPIBase
+	case store.ProviderOpenCodeZen:
+		return store.OpenCodeZenDefaultAPIBase
+	}
 	base := strings.TrimRight(apiBase, "/")
 	if base != "" {
 		return base
@@ -164,11 +173,24 @@ func openAIModelsAPIBase(providerType, apiBase string) string {
 }
 
 func openAIModelsExtraHeaders(providerType string) map[string]string {
-	if providerType != store.ProviderKimiCoding {
+	switch providerType {
+	case store.ProviderKimiCoding:
+		return map[string]string{
+			"User-Agent": store.KimiCodingRequiredUserAgent,
+		}
+	case store.ProviderOpenCodeGo, store.ProviderOpenCodeZen:
+		// OpenCode endpoints identify the client via User-Agent; Go additionally
+		// requires x-opencode-session. Model listing has no conversation context,
+		// so a fresh random session ID is generated per call.
+		h := map[string]string{
+			"User-Agent": store.OpenCodeUserAgent,
+		}
+		if providerType == store.ProviderOpenCodeGo {
+			h["x-opencode-session"] = providers.NewOpenCodeSessionIDForListing()
+		}
+		return h
+	default:
 		return nil
-	}
-	return map[string]string{
-		"User-Agent": store.KimiCodingRequiredUserAgent,
 	}
 }
 

@@ -40,7 +40,11 @@
       "apiKeyRequired": "Требуется ключ API",
       "oauthProviderNotFound": "Аутентификация OAuth прошла успешно, но провайдер не найден. Пожалуйста, попробуйте снова.",
       "failedCreate": "Не удалось создать провайдера"
-    }
+    },
+    "apiBaseFixedHint": "Этот провайдер использует фиксированную конечную точку, заданную OpenCode — её нельзя изменить.",
+    "opencodeGoHint": "OpenCode Go использует квоту подписки для кодовых агентов. Если в OpenCode Console включён \"Use balance\", запросы также могут списываться с баланса.",
+    "opencodeZenHint": "OpenCode Zen работает по принципу pay-as-you-go: каждый запрос тарифицируется, даже если проверка прошла успешно. Создайте API-ключ в",
+    "opencodeConsoleLink": "OpenCode Console"
   },
   "model": {
     "title": "Выбор и проверка модели",

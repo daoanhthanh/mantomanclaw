@@ -40,7 +40,11 @@
       "apiKeyRequired": "API 키가 필요합니다",
       "oauthProviderNotFound": "OAuth 인증에 성공했지만 공급자를 찾을 수 없습니다. 다시 시도해 주세요.",
       "failedCreate": "공급자 생성 실패"
-    }
+    },
+    "apiBaseFixedHint": "이 공급자는 OpenCode가 지정한 고정 엔드포인트를 사용합니다 — 변경할 수 없습니다.",
+    "opencodeGoHint": "OpenCode Go는 코딩 에이전트에 구독 할당량을 사용합니다. OpenCode Console에서 \"Use balance\"를 활성화하면 요청이 잔액에서도 차감될 수 있습니다.",
+    "opencodeZenHint": "OpenCode Zen은 사용량 기반 과금입니다: 확인이 성공해도 모든 요청에 요금이 부과됩니다. 다음에서 API 키를 생성하세요:",
+    "opencodeConsoleLink": "OpenCode Console"
   },
   "model": {
     "title": "모델 선택 및 확인",

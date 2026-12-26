@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { PROVIDER_TYPES } from "@/constants/providers";
+import { FIXED_API_BASE_TYPES, PROVIDER_TYPES } from "@/constants/providers";
 import type { ProviderCreateFormData } from "@/schemas/provider.schema";
 
 interface ProviderStandardFormFieldsProps {
@@ -25,9 +25,23 @@ export function ProviderStandardFormFields({
   control,
 }: ProviderStandardFormFieldsProps) {
   const { t } = useTranslation("providers");
+  const isFixedBase = !!FIXED_API_BASE_TYPES[providerType];
 
   return (
     <>
+      {isFixedBase && (
+        <p className="text-xs text-muted-foreground">
+          {providerType === "opencode_go" ? t("form.opencodeGoHint") : t("form.opencodeZenHint")}{" "}
+          <a
+            href="https://opencode.ai/console"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2"
+          >
+            {t("form.opencodeConsoleLink")}
+          </a>
+        </p>
+      )}
       <div className="space-y-2">
         <Label htmlFor="apiBase">{t("form.apiBase")}</Label>
         <Input
@@ -38,6 +52,8 @@ export function ProviderStandardFormFields({
             PROVIDER_TYPES.find((pt) => pt.value === providerType)?.apiBase ||
             "https://api.example.com/v1"
           }
+          disabled={isFixedBase}
+          readOnly={isFixedBase}
           className="text-base md:text-sm"
         />
       </div>

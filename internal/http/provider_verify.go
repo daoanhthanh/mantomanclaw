@@ -138,6 +138,11 @@ func (h *ProvidersHandler) handleVerifyProvider(w http.ResponseWriter, r *http.R
 		Options: map[string]any{
 			// Use a small but safe value — reasoning models need headroom beyond 1 token.
 			"max_tokens": 50,
+			// OpenCode Go requires x-opencode-session; a Verify is not part of any
+			// conversation, so each call gets a fresh unique session ID (two
+			// verifies must not share one). Internal option — never serialized
+			// into the request body.
+			providers.OptOpenCodeSessionID: providers.NewOpenCodeSessionIDForListing(),
 		},
 	}
 	_, err = h.usageCaps.Chat(ctx, provider, reqChat, usagecaps.ChatOptions{

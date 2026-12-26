@@ -39,6 +39,8 @@ const (
 	ProviderAtlasCloud      = "atlascloud"      // Atlas Cloud (OpenAI-compatible endpoint)
 	ProviderAPIRoute        = "api_route"       // API Route (OpenAI-compatible endpoint)
 	ProviderRequesty        = "requesty"        // Requesty (OpenAI-compatible router)
+	ProviderOpenCodeGo      = "opencode_go"     // OpenCode Go subscription (OpenAI-compat, fixed endpoint, session header required)
+	ProviderOpenCodeZen     = "opencode_zen"    // OpenCode Zen pay-as-you-go (OpenAI-compat, fixed endpoint)
 
 	// MiniMax defaults.
 	MiniMaxDefaultAPIBase = "https://api.minimax.io/v1"
@@ -77,6 +79,16 @@ const (
 	// can be set through api_base.
 	RequestyDefaultAPIBase = "https://router.requesty.ai/v1"
 	RequestyDefaultModel   = "openai/gpt-4o-mini"
+
+	// OpenCode defaults. Both packages expose an OpenAI-compatible
+	// Chat Completions endpoint; the API base is fixed per package so the
+	// billing path (Go subscription quota vs Zen pay-as-you-go) cannot be
+	// redirected by a custom api_base.
+	OpenCodeGoDefaultAPIBase  = "https://opencode.ai/inference/go/openai/v1"
+	OpenCodeZenDefaultAPIBase = "https://opencode.ai/inference/openai/v1"
+
+	// OpenCodeUserAgent identifies ManToManAgent on OpenCode inference requests.
+	OpenCodeUserAgent = "mantomanagent"
 )
 
 // Vertex AI constants live in internal/providers/vertex.go to avoid a store→providers import cycle
@@ -115,6 +127,8 @@ var ValidProviderTypes = map[string]bool{
 	ProviderAtlasCloud:      true,
 	ProviderAPIRoute:        true,
 	ProviderRequesty:        true,
+	ProviderOpenCodeGo:      true,
+	ProviderOpenCodeZen:     true,
 }
 
 // VertexProviderSettings holds Vertex-specific config stored in llm_providers.settings JSONB.

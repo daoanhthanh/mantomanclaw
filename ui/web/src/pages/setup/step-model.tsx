@@ -23,6 +23,10 @@ interface StepModelProps {
 
 export function StepModel({ provider, onComplete, onBack, initialModel }: StepModelProps) {
   const { t } = useTranslation("setup");
+  // Identity of the package under test: provider id plus type, so switching
+  // between two providers that happen to share a model string still
+  // invalidates the previous Verify result.
+  const providerKey = `${provider.id}:${provider.provider_type}`;
   const { models, loading: modelsLoading } = useProviderModels(provider.id);
   const { verify, verifying, result: verifyResult, reset: resetVerify } = useProviderVerify();
 
@@ -30,9 +34,27 @@ export function StepModel({ provider, onComplete, onBack, initialModel }: StepMo
   const [error, setError] = useState("");
   const [countdown, setCountdown] = useState(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // The provider+model pair that produced the current successful Verify.
+  const [verifiedPair, setVerifiedPair] = useState<string | null>(null);
+
+  // Provider switch: drop the old Verify result and any model selection that
+  // belonged to the previous package's model list.
+  const prevProviderKeyRef = useRef(providerKey);
+  useEffect(() => {
+    if (prevProviderKeyRef.current === providerKey) return;
+    prevProviderKeyRef.current = providerKey;
+    resetVerify();
+    setVerifiedPair(null);
+    setModel("");
+    setError("");
+  }, [providerKey, resetVerify]);
 
   // Reset verification when model changes
-  useEffect(() => { resetVerify(); setError(""); }, [model, resetVerify]);
+  useEffect(() => {
+    resetVerify();
+    setVerifiedPair(null);
+    setError("");
+  }, [model, resetVerify]);
 
   // Countdown timer — starts when verifying, stops on result
   useEffect(() => {
@@ -56,13 +78,20 @@ export function StepModel({ provider, onComplete, onBack, initialModel }: StepMo
     };
   }, [verifying]);
 
-  const isVerified = verifyResult?.valid === true;
+  // Continue is allowed only when the *current* provider+model pair verified
+  // successfully — a stale result from a previous provider or model never
+  // enables it.
+  const currentPair = `${providerKey}|${model.trim()}`;
+  const isVerified = verifyResult?.valid === true && verifiedPair === currentPair;
 
   const handleVerify = async () => {
     if (!model.trim()) return;
     setError("");
+    const pair = `${providerKey}|${model.trim()}`;
     const res = await verify(provider.id, model.trim());
-    if (!res?.valid) {
+    if (res?.valid) {
+      setVerifiedPair(pair);
+    } else {
       setError(res?.error || t("model.verificationFailed"));
     }
   };

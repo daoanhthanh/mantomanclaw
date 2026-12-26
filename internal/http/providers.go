@@ -359,6 +359,14 @@ func (h *ProvidersHandler) registerInMemory(p *store.LLMProviderData) providerRu
 			"User-Agent": store.KimiCodingRequiredUserAgent,
 		})
 		h.providerReg.RegisterForTenant(p.TenantID, prov)
+	case store.ProviderOpenCodeGo:
+		prov := providers.NewOpenAIProvider(p.Name, p.APIKey, store.OpenCodeGoDefaultAPIBase, "")
+		prov.WithProviderType(p.ProviderType)
+		h.providerReg.RegisterForTenant(p.TenantID, prov)
+	case store.ProviderOpenCodeZen:
+		prov := providers.NewOpenAIProvider(p.Name, p.APIKey, store.OpenCodeZenDefaultAPIBase, "")
+		prov.WithProviderType(p.ProviderType)
+		h.providerReg.RegisterForTenant(p.TenantID, prov)
 	case store.ProviderAIMLAPI:
 		prov := providers.NewAIMLAPIProvider(p.Name, p.APIKey, apiBase)
 		prov.WithProviderType(p.ProviderType)
@@ -420,6 +428,42 @@ func openAIProviderDefaults(providerType, apiBase string) (string, string) {
 	default:
 		return apiBase, ""
 	}
+}
+
+// fixedProviderAPIBase returns the mandatory api_base for provider types whose
+// upstream endpoint is fixed (OpenCode Go / Zen). The fixed base pins the
+// billing path: a custom api_base must not be able to redirect Go traffic to
+// the Zen endpoint or vice versa. Returns "" for types that allow any base.
+func fixedProviderAPIBase(providerType string) string {
+	switch providerType {
+	case store.ProviderOpenCodeGo:
+		return store.OpenCodeGoDefaultAPIBase
+	case store.ProviderOpenCodeZen:
+		return store.OpenCodeZenDefaultAPIBase
+	default:
+		return ""
+	}
+}
+
+// normalizeFixedProviderAPIBase enforces the fixed api_base contract for
+// provider types in fixedProviderAPIBase: an empty api_base takes the package
+// default; a value matching the default (ignoring a single trailing slash) is
+// canonicalized to the default; anything else is rejected so the stored record
+// always routes to the correct OpenCode package.
+func normalizeFixedProviderAPIBase(p *store.LLMProviderData) error {
+	fixed := fixedProviderAPIBase(p.ProviderType)
+	if fixed == "" {
+		return nil
+	}
+	if p.APIBase == "" {
+		p.APIBase = fixed
+		return nil
+	}
+	if strings.TrimRight(p.APIBase, "/") == fixed {
+		p.APIBase = fixed
+		return nil
+	}
+	return fmt.Errorf("provider type %q requires api_base %q", p.ProviderType, fixed)
 }
 
 // normalizeOllamaAPIBase normalizes the api_base stored for Ollama providers.
@@ -696,6 +740,13 @@ func (h *ProvidersHandler) handleCreateProvider(w http.ResponseWriter, r *http.R
 	// (chat, model listing, embedding verify) use the same value from DB.
 	normalizeOllamaAPIBase(&p)
 
+	// Provider types with a fixed upstream endpoint (OpenCode Go/Zen) reject
+	// any api_base that does not match the package default.
+	if err := normalizeFixedProviderAPIBase(&p); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": i18n.T(locale, i18n.MsgInvalidRequest, err.Error())})
+		return
+	}
+
 	if err := h.store.CreateProvider(r.Context(), &p); err != nil {
 		slog.Error("providers.create", "error", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -883,6 +934,13 @@ func (h *ProvidersHandler) handleUpdateProvider(w http.ResponseWriter, r *http.R
 
 	// Normalize Ollama base URL to include /v1 so all code paths use the same value.
 	normalizeOllamaAPIBase(&candidate)
+	// Provider types with a fixed upstream endpoint (OpenCode Go/Zen) validate
+	// the merged candidate — a PATCH that changes provider_type or api_base must
+	// still land on the package's fixed base.
+	if err := normalizeFixedProviderAPIBase(&candidate); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": i18n.T(locale, i18n.MsgInvalidRequest, err.Error())})
+		return
+	}
 	if candidate.APIBase != currentProvider.APIBase {
 		updates["api_base"] = candidate.APIBase
 	}

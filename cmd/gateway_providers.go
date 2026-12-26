@@ -473,6 +473,16 @@ func registerProvidersFromDB(registry *providers.Registry, provStore store.Provi
 				"User-Agent": store.KimiCodingRequiredUserAgent,
 			})
 			registry.RegisterForTenant(p.TenantID, prov)
+		case store.ProviderOpenCodeGo:
+			// Fixed endpoint — always use the package default so a drifted or
+			// hand-edited api_base cannot move Go traffic onto another package.
+			prov := providers.NewOpenAIProvider(p.Name, p.APIKey, store.OpenCodeGoDefaultAPIBase, "")
+			prov.WithProviderType(p.ProviderType)
+			registry.RegisterForTenant(p.TenantID, prov)
+		case store.ProviderOpenCodeZen:
+			prov := providers.NewOpenAIProvider(p.Name, p.APIKey, store.OpenCodeZenDefaultAPIBase, "")
+			prov.WithProviderType(p.ProviderType)
+			registry.RegisterForTenant(p.TenantID, prov)
 		case store.ProviderAIMLAPI:
 			prov := providers.NewAIMLAPIProvider(p.Name, p.APIKey, p.APIBase)
 			prov.WithProviderType(p.ProviderType)
